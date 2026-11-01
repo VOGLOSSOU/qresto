@@ -1,0 +1,466 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>QRésto</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+/* Layout: sticky product bar with three views (client scan, restaurateur, QR generator). Client view is a phone-width column; the others use a wider grid. */
+:root {
+  --bg: #EDF0F4;
+  --surface: #FFFFFF;
+  --fg: #121B26;
+  --muted: #59677A;
+  --line: #D6DCE5;
+  --accent: #1F3FBF;
+  --accent-fg: #FFFFFF;
+  --accent-soft: #DEE5FA;
+  --ok: #17784C;
+  --ok-soft: #D7F0E3;
+  --warn: #9A5A00;
+  --warn-soft: #FAEBCF;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1218; --surface: #151C25; --fg: #E7ECF2; --muted: #93A0B0; --line: #26303B;
+    --accent: #8EA3FF; --accent-fg: #0B1230; --accent-soft: #1B2447;
+    --ok: #4FC38B; --ok-soft: #12301F; --warn: #F0B04A; --warn-soft: #3A2A10;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1218; --surface: #151C25; --fg: #E7ECF2; --muted: #93A0B0; --line: #26303B;
+  --accent: #8EA3FF; --accent-fg: #0B1230; --accent-soft: #1B2447;
+  --ok: #4FC38B; --ok-soft: #12301F; --warn: #F0B04A; --warn-soft: #3A2A10;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.45; padding-block: 0 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1040px; margin: 0 auto; }
+
+/* top bar */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); padding-block: 12px 10px; border-bottom: 1px solid var(--line); margin-inline: -4px; padding-inline: 4px; }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; justify-content: space-between; }
+.brand { font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+.brand svg { width: 22px; height: 22px; }
+nav { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+nav a { text-decoration: none; color: var(--muted); padding: 7px 12px; border-radius: 7px; font-weight: 500; font-size: 14px; white-space: nowrap; }
+nav a[aria-current="page"] { background: var(--accent); color: var(--accent-fg); }
+.proto { font-size: 12.5px; color: var(--muted); padding-block: 10px 0; }
+.proto b { color: var(--fg); font-weight: 700; }
+
+main { padding-block: 18px 0; }
+.view-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 6px 16px; margin-bottom: 16px; }
+.view-title h2 { font-size: 24px; }
+.view-title p { margin: 0; color: var(--muted); max-width: 52ch; }
+
+/* shared parts */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 14px; font-weight: 700; min-height: 44px; }
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.btn.block { width: 100%; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.sm { min-height: 36px; padding: 6px 11px; font-size: 13.5px; }
+.pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
+.pill.free { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.pill.run { background: var(--accent-soft); color: var(--accent); }
+.pill.ask { background: var(--warn-soft); color: var(--warn); }
+.pill.paid { background: var(--ok-soft); color: var(--ok); }
+.muted { color: var(--muted); }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 500; z-index: 30; max-width: calc(100vw - 32px); }
+
+/* client */
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 16px; }
+.phone { width: 100%; max-width: 430px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: clip; display: flex; flex-direction: column; min-height: 640px; }
+.ph-head { padding: 16px 16px 12px; border-bottom: 1px solid var(--line); display: grid; gap: 4px; }
+.ph-head h3 { font-size: 22px; }
+.ph-head .sub { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.ph-head select { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; color: var(--fg); }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.chip { border: 1px solid var(--line); background: var(--bg); border-radius: 99px; padding: 6px 14px; font-weight: 500; white-space: nowrap; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.items { padding: 4px 16px; flex: 1; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 13px 0; border-bottom: 1px solid var(--line); align-items: center; }
+.item:last-child { border-bottom: 0; }
+.item h4 { margin: 0; font-size: 15.5px; font-weight: 700; }
+.item p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.item .price { font-family: var(--font-mono); font-size: 13.5px; margin-top: 4px; }
+.item.out h4, .item.out .price { text-decoration: line-through; color: var(--muted); }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.stepper button { width: 38px; height: 38px; border: 0; background: var(--bg); font-size: 18px; font-weight: 700; }
+.stepper span { min-width: 30px; text-align: center; font-weight: 700; font-family: var(--font-mono); }
+.addbtn { border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 10px; height: 38px; padding: 0 14px; font-weight: 700; }
+.addbtn:disabled { border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+.bar { position: sticky; bottom: 0; padding: 12px 16px; background: var(--surface); border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.sec { padding: 16px; display: grid; gap: 14px; flex: 1; align-content: start; }
+.sec h3 { font-size: 20px; }
+.back { background: none; border: 0; color: var(--accent); font-weight: 700; padding: 0; text-align: left; min-height: 32px; }
+.lines { display: grid; gap: 8px; }
+.line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.batch { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; }
+.batch .hd { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); }
+.totalrow { display: flex; justify-content: space-between; font-weight: 700; font-size: 17px; padding-top: 10px; border-top: 1px solid var(--line); }
+.tips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tips button { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 9px 0; font-weight: 500; }
+.tips button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.ops { display: grid; gap: 8px; }
+.op { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--bg); text-align: left; width: 100%; }
+.op[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.field { display: grid; gap: 6px; }
+.field label { font-weight: 700; font-size: 13.5px; }
+.inp { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); overflow: hidden; }
+.inp span { padding: 0 10px; color: var(--muted); font-family: var(--font-mono); border-right: 1px solid var(--line); align-self: stretch; display: grid; place-items: center; }
+.inp input { border: 0; background: transparent; padding: 12px; width: 100%; min-width: 0; font-family: var(--font-mono); font-size: 16px; }
+.err { color: var(--warn); font-size: 13px; margin: 0; }
+.center { text-align: center; justify-items: center; }
+.spin { width: 44px; height: 44px; border: 4px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
+.check { width: 56px; height: 56px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); display: grid; place-items: center; }
+.receipt { width: 100%; border: 1px dashed var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 6px; text-align: left; font-size: 14px; }
+.note { font-size: 12.5px; color: var(--muted); max-width: 430px; text-align: center; margin: 0; }
+
+/* restaurateur */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.stat { padding: 14px 16px; display: grid; gap: 2px; }
+.stat .k { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.stat .v { font-family: var(--font-display); font-size: 26px; font-weight: 700; }
+.split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 800px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; padding: 14px; }
+.tcell { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 10px; display: grid; gap: 6px; text-align: left; }
+.tcell[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.tcell strong { font-family: var(--font-display); font-size: 20px; }
+.panel { padding: 16px; display: grid; gap: 12px; }
+.panel h3 { font-size: 18px; }
+.mrow { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.mrow:last-child { border-bottom: 0; }
+.mrow input[type="number"] { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 6px 8px; font-family: var(--font-mono); min-width: 0; }
+.mrow.out .nm { color: var(--muted); text-decoration: line-through; }
+.tog { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 700; }
+.tog[aria-pressed="true"] { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+
+/* QR generator */
+.qrform { padding: 14px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.qrform input { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 10px 12px; width: 100%; min-width: 0; }
+.qrgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.qrcard { padding: 14px; display: grid; gap: 10px; justify-items: center; }
+.qrcard .code { width: 100%; max-width: 170px; aspect-ratio: 1; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+.qrcard .code svg { display: block; width: 100%; height: 100%; }
+.qrcard .tn { font-family: var(--font-display); font-weight: 700; font-size: 18px; }
+.qrcard .url { font-family: var(--font-mono); font-size: 11px; color: var(--muted); word-break: break-all; text-align: center; }
+.qrcard .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="wrap">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="14" y="2" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="2" y="14" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="14" y="14" width="3.5" height="3.5" fill="currentColor"/><rect x="18.5" y="18.5" width="3.5" height="3.5" fill="currentColor"/></svg>
+        QRésto
+      </div>
+      <nav aria-label="Vues">
+        <a href="#client" data-view="client">Client</a>
+        <a href="#resto" data-view="resto">Restaurateur</a>
+        <a href="#qr" data-view="qr">Codes QR</a>
+      </nav>
+    </div>
+  </header>
+  <p class="proto"><b>Prototype.</b> Les paiements sont simulés et les commandes d'exemple. En production, le bouton de paiement appelle l'API de l'agrégateur (FedaPay, KKiaPay, CinetPay…).</p>
+  <main id="app"></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function () {
+  var MENU = [
+    { id: 'poulet', cat: 'Plats', name: 'Poulet braisé', desc: 'Quart de poulet, alloco, piment', price: 3500 },
+    { id: 'capitaine', cat: 'Plats', name: 'Capitaine braisé', desc: 'Sauce tomate, attiéké', price: 5000 },
+    { id: 'amiwo', cat: 'Plats', name: 'Amiwo au poulet', desc: 'Pâte rouge de maïs, sauce tomate', price: 2000 },
+    { id: 'igname', cat: 'Plats', name: 'Igname pilée', desc: 'Sauce arachide, viande de bœuf', price: 2500 },
+    { id: 'atassi', cat: 'Plats', name: 'Atassi', desc: 'Riz et haricot, sauce, poisson frit', price: 1500 },
+    { id: 'riz', cat: 'Plats', name: 'Riz au gras', desc: 'Poulet, salade, piment', price: 1500 },
+    { id: 'bere', cat: 'Boissons', name: 'Béninoise 65 cl', desc: 'Bière bien fraîche', price: 700 },
+    { id: 'coca', cat: 'Boissons', name: 'Coca-Cola 50 cl', desc: '', price: 500 },
+    { id: 'eau', cat: 'Boissons', name: 'Eau minérale', desc: '1,5 L', price: 500 },
+    { id: 'bissap', cat: 'Boissons', name: 'Jus de bissap', desc: 'Fait maison', price: 500 },
+    { id: 'gingembre', cat: 'Boissons', name: 'Jus de gingembre', desc: 'Fait maison, bien piquant', price: 600 },
+    { id: 'sodabi', cat: 'Boissons', name: 'Sodabi, le shot', desc: 'Eau-de-vie de palme', price: 500 },
+    { id: 'beignets', cat: 'Desserts', name: 'Beignets sucrés', desc: 'Par six', price: 500 },
+    { id: 'fruits', cat: 'Desserts', name: 'Salade de fruits', desc: 'Mangue, ananas, papaye', price: 1000 }
+  ];
+  var CATS = ['Plats', 'Boissons', 'Desserts'];
+  var OPS = [
+    { id: 'mtn', name: 'MTN MoMo', color: '#FFCC00' },
+    { id: 'moov', name: 'Moov Money', color: '#0072CE' },
+    { id: 'celtiis', name: 'Celtiis Cash', color: '#E4572E' }
+  ];
+  var MIN_OUT = {};
+  var S = {
+    name: 'Chez Awa', base: 'https://menu.tondomaine.com', count: 12, cur: 12, nextOrder: 1041,
+    tables: {}, menu: MENU.map(function (m) { return Object.assign({ out: false }, m); }),
+    ui: { screen: 'menu', cat: 'Plats', tip: 0, op: 'mtn', phone: '', err: '', sel: 4 }
+  };
+  var timer = null;
+
+  function T(n) { if (!S.tables[n]) S.tables[n] = { cart: {}, orders: [], asked: false, paid: null }; return S.tables[n]; }
+  function item(id) { return S.menu.find(function (m) { return m.id === id; }); }
+  function fmt(n) { return new Intl.NumberFormat('fr-FR').format(n).replace(/[  ]/g, ' ') + ' FCFA'; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function now() { return new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
+  function slug(s) { return (s || 'resto').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'resto'; }
+  function urlFor(n) { return S.base.replace(/\/+$/, '') + '/r/' + slug(S.name) + '/t/' + n; }
+  function orderTotal(o) { return o.items.reduce(function (s, p) { var m = item(p[0]); return s + (m ? m.price * p[1] : 0); }, 0); }
+  function tableTotal(n) { return T(n).orders.reduce(function (s, o) { return s + orderTotal(o); }, 0); }
+  function cartCount(n) { var c = T(n).cart; return Object.keys(c).reduce(function (s, k) { return s + c[k]; }, 0); }
+  function cartTotal(n) { var c = T(n).cart; return Object.keys(c).reduce(function (s, k) { return s + c[k] * item(k).price; }, 0); }
+  function tip(sub) { return Math.round(sub * S.ui.tip / 100 / 5) * 5; }
+  function status(n) {
+    var t = T(n);
+    if (t.paid) return ['paid', 'Payée'];
+    if (t.asked) return ['ask', 'Addition demandée'];
+    if (t.orders.length) return ['run', 'En cours'];
+    return ['free', 'Libre'];
+  }
+  function toast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg; el.hidden = false;
+    clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 2400);
+  }
+
+  // example data
+  T(4).orders.push({ id: 1038, t: '19:42', items: [['poulet', 2], ['bere', 3]], st: 'ready' });
+  T(7).orders.push({ id: 1039, t: '19:20', items: [['capitaine', 1], ['atassi', 1], ['bissap', 2]], st: 'served' });
+  T(7).asked = true;
+  T(9).orders.push({ id: 1036, t: '18:55', items: [['igname', 2], ['coca', 2]], st: 'served' });
+  T(9).paid = { ref: 'QR-84K2', op: 'mtn', amount: 6000, t: '19:31' };
+  T(12).cart = {};
+
+  /* ---------- client ---------- */
+  function stepper(id, q) {
+    return '<div class="stepper"><button data-a="dec" data-id="' + id + '" aria-label="Retirer un">−</button><span>' + q + '</span><button data-a="inc" data-id="' + id + '" aria-label="Ajouter un">+</button></div>';
+  }
+  function head() {
+    var opts = '';
+    for (var i = 1; i <= S.count; i++) opts += '<option value="' + i + '"' + (i === S.cur ? ' selected' : '') + '>Table ' + i + '</option>';
+    return '<div class="ph-head"><h3>' + esc(S.name) + '</h3><div class="sub"><span>Menu · prix en FCFA</span><select id="tsel" aria-label="Table">' + opts + '</select></div></div>';
+  }
+  function clientMenu() {
+    var t = T(S.cur), c = S.ui.cat;
+    var chips = CATS.map(function (k) { return '<button class="chip" data-a="cat" data-id="' + k + '" aria-pressed="' + (k === c) + '">' + k + '</button>'; }).join('');
+    var rows = S.menu.filter(function (m) { return m.cat === c; }).map(function (m) {
+      var q = t.cart[m.id] || 0;
+      var ctl = m.out ? '<button class="addbtn" disabled>Épuisé</button>' : q ? stepper(m.id, q) : '<button class="addbtn" data-a="inc" data-id="' + m.id + '">Ajouter</button>';
+      return '<div class="item' + (m.out ? ' out' : '') + '"><div><h4>' + esc(m.name) + '</h4>' + (m.desc ? '<p>' + esc(m.desc) + '</p>' : '') + '<div class="price">' + fmt(m.price) + '</div></div>' + ctl + '</div>';
+    }).join('');
+    var n = cartCount(S.cur), due = tableTotal(S.cur), bar = '';
+    if (t.paid) bar = '<div class="bar"><button class="btn block" data-a="screen" data-id="done">Voir mon reçu</button></div>';
+    else if (n) bar = '<div class="bar"><button class="btn primary block" data-a="screen" data-id="cart">Ma commande · ' + n + ' article' + (n > 1 ? 's' : '') + ' · ' + fmt(cartTotal(S.cur)) + '</button>' + (due ? '<button class="btn block" data-a="screen" data-id="bill">Ma note · ' + fmt(due) + '</button>' : '') + '</div>';
+    else if (due) bar = '<div class="bar"><button class="btn primary block" data-a="screen" data-id="bill">Voir ma note et payer · ' + fmt(due) + '</button></div>';
+    return head() + '<div class="chips">' + chips + '</div><div class="items">' + rows + '</div>' + bar;
+  }
+  function clientCart() {
+    var t = T(S.cur);
+    var lines = Object.keys(t.cart).map(function (id) {
+      var m = item(id);
+      return '<div class="line"><div><strong>' + esc(m.name) + '</strong><div class="muted num">' + fmt(m.price * t.cart[id]) + '</div></div>' + stepper(id, t.cart[id]) + '</div>';
+    }).join('');
+    return '<div class="sec"><button class="back" data-a="screen" data-id="menu">← Retour au menu</button><h3>Ma commande</h3><div class="lines">' + lines + '</div><div class="totalrow"><span>Sous-total</span><span class="num">' + fmt(cartTotal(S.cur)) + '</span></div><button class="btn primary block" data-a="send">Envoyer en cuisine</button><p class="muted" style="margin:0;font-size:13px">Vous réglez à la fin, quand vous avez terminé.</p></div>';
+  }
+  function billLines(n) {
+    return T(n).orders.map(function (o) {
+      var ls = o.items.map(function (p) { var m = item(p[0]); return '<div class="row"><span>' + p[1] + ' × ' + esc(m.name) + '</span><span class="num">' + fmt(m.price * p[1]) + '</span></div>'; }).join('');
+      return '<div class="batch"><div class="hd"><span>Commande ' + o.id + '</span><span>' + o.t + '</span></div>' + ls + '</div>';
+    }).join('');
+  }
+  function clientBill() {
+    var t = T(S.cur), sub = tableTotal(S.cur), tp = tip(sub);
+    var tips = [0, 5, 10].map(function (p) { return '<button data-a="tip" data-id="' + p + '" aria-pressed="' + (S.ui.tip === p) + '">' + (p ? p + ' %' : 'Aucun') + '</button>'; }).join('');
+    var asked = t.asked ? '<span class="pill ask" style="justify-self:start">Le serveur a été prévenu, il passe à votre table</span>' : '';
+    return '<div class="sec"><button class="back" data-a="screen" data-id="menu">← Retour au menu</button><h3>Ma note · Table ' + S.cur + '</h3>' + asked + '<div class="lines">' + billLines(S.cur) + '</div>' +
+      '<div class="row"><span>Sous-total</span><span class="num">' + fmt(sub) + '</span></div>' +
+      '<div class="field"><label>Pourboire</label><div class="tips">' + tips + '</div></div>' +
+      '<div class="totalrow"><span>Total à payer</span><span class="num">' + fmt(sub + tp) + '</span></div>' +
+      '<button class="btn primary block" data-a="screen" data-id="pay">Payer avec Mobile Money</button>' +
+      '<button class="btn block" data-a="cash">Payer en caisse</button></div>';
+  }
+  function clientPay() {
+    var sub = tableTotal(S.cur), total = sub + tip(sub);
+    var ops = OPS.map(function (o) { return '<button class="op" data-a="op" data-id="' + o.id + '" aria-pressed="' + (S.ui.op === o.id) + '"><span class="dot" style="background:' + o.color + '"></span><strong>' + o.name + '</strong></button>'; }).join('');
+    return '<div class="sec"><button class="back" data-a="screen" data-id="bill">← Ma note</button><h3>Paiement Mobile Money</h3>' +
+      '<div class="ops">' + ops + '</div>' +
+      '<div class="field"><label for="phone">Numéro Mobile Money</label><div class="inp"><span>+229</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="01 97 00 00 00" value="' + esc(S.ui.phone) + '"></div>' + (S.ui.err ? '<p class="err">' + S.ui.err + '</p>' : '') + '</div>' +
+      '<div class="totalrow"><span>Montant</span><span class="num">' + fmt(total) + '</span></div>' +
+      '<button class="btn primary block" data-a="pay">Payer ' + fmt(total) + '</button></div>';
+  }
+  function clientWait() {
+    return '<div class="sec center" style="align-content:center"><div class="spin" role="status" aria-label="En attente"></div><h3>Validez sur votre téléphone</h3><p class="muted" style="margin:0">Une demande de paiement a été envoyée au +229 ' + esc(S.ui.phone) + '. Saisissez votre code secret pour confirmer.</p><button class="btn" data-a="cancel">Annuler</button></div>';
+  }
+  function clientDone() {
+    var p = T(S.cur).paid; if (!p) return clientMenu();
+    var op = OPS.find(function (o) { return o.id === p.op; });
+    return '<div class="sec center" style="align-content:center"><div class="check"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div><h3>Paiement reçu</h3>' +
+      '<div class="receipt"><div class="row"><span class="muted">Référence</span><span class="num">' + p.ref + '</span></div><div class="row"><span class="muted">Restaurant</span><span>' + esc(S.name) + '</span></div><div class="row"><span class="muted">Table</span><span>' + S.cur + '</span></div><div class="row"><span class="muted">Moyen</span><span>' + (op ? op.name : '') + '</span></div><div class="row"><span class="muted">Heure</span><span class="num">' + p.t + '</span></div><div class="totalrow"><span>Total</span><span class="num">' + fmt(p.amount) + '</span></div></div>' +
+      '<p class="muted" style="margin:0;font-size:13px">Merci et à bientôt ! Le reçu peut être envoyé par SMS ou WhatsApp.</p><button class="btn block" data-a="screen" data-id="menu">Fermer</button></div>';
+  }
+  function viewClient() {
+    var s = S.ui.screen, t = T(S.cur);
+    if (t.paid && s !== 'done' && s !== 'menu') s = 'done';
+    var body = s === 'cart' ? clientCart() : s === 'bill' ? clientBill() : s === 'pay' ? clientPay() : s === 'wait' ? clientWait() : s === 'done' ? clientDone() : clientMenu();
+    var pre = (s === 'cart' || s === 'bill' || s === 'pay' || s === 'wait' || s === 'done') ? head() : '';
+    if (s === 'menu') pre = '';
+    return '<div class="view-title"><div><h2>Ce que voit le client</h2><p>Il scanne le QR de sa table, commande, puis règle à la fin avec son Mobile Money. Essayez le parcours complet.</p></div></div>' +
+      '<div class="stage"><div class="phone">' + (pre ? pre : '') + body + '</div><p class="note">Adresse ouverte par le QR : <span class="num">' + esc(urlFor(S.cur)) + '</span></p></div>';
+  }
+
+  /* ---------- restaurateur ---------- */
+  function viewResto() {
+    var paidSum = 0, open = 0, due = 0, i;
+    for (i = 1; i <= S.count; i++) {
+      var t = T(i);
+      if (t.paid) paidSum += t.paid.amount;
+      else if (t.orders.length) { open++; due += tableTotal(i); }
+    }
+    var cells = '';
+    for (i = 1; i <= S.count; i++) {
+      var st = status(i), tot = tableTotal(i);
+      cells += '<button class="tcell" data-a="sel" data-id="' + i + '" aria-pressed="' + (S.ui.sel === i) + '"><strong>' + i + '</strong><span class="pill ' + st[0] + '">' + st[1] + '</span><span class="num muted" style="font-size:12px">' + (tot ? fmt(tot) : '—') + '</span></button>';
+    }
+    var n = S.ui.sel, t2 = T(n), st2 = status(n), detail;
+    if (!t2.orders.length) detail = '<p class="muted" style="margin:0">Aucune commande pour le moment. Le client peut scanner le QR de la table ' + n + ' pour commencer.</p>';
+    else {
+      var os = t2.orders.map(function (o) {
+        var lbl = { 'new': 'Nouvelle', ready: 'Prête', served: 'Servie' }[o.st];
+        var nextLbl = { 'new': 'Marquer prête', ready: 'Marquer servie' }[o.st];
+        var ls = o.items.map(function (p) { return '<div>' + p[1] + ' × ' + esc(item(p[0]).name) + '</div>'; }).join('');
+        return '<div class="batch"><div class="hd"><span>Commande ' + o.id + ' · ' + o.t + '</span><span class="pill ' + (o.st === 'new' ? 'ask' : o.st === 'ready' ? 'run' : 'paid') + '">' + lbl + '</span></div>' + ls + (nextLbl ? '<button class="btn sm" data-a="adv" data-id="' + o.id + '">' + nextLbl + '</button>' : '') + '</div>';
+      }).join('');
+      var pay = t2.paid ? '<p class="muted" style="margin:0">Payée ' + fmt(t2.paid.amount) + ' · ' + (OPS.find(function (o) { return o.id === t2.paid.op; }) || {}).name + ' · réf. <span class="num">' + t2.paid.ref + '</span></p><button class="btn block" data-a="free" data-id="' + n + '">Libérer la table</button>'
+        : '<button class="btn primary block" data-a="cashpaid" data-id="' + n + '">Marquer payée (caisse)</button>';
+      detail = os + '<div class="totalrow"><span>Total table</span><span class="num">' + fmt(tableTotal(n)) + '</span></div>' + pay;
+    }
+    var menu = S.menu.map(function (m) {
+      return '<div class="mrow' + (m.out ? ' out' : '') + '"><span class="nm">' + esc(m.name) + '</span><input type="number" min="0" step="50" value="' + m.price + '" data-a="price" data-id="' + m.id + '" aria-label="Prix de ' + esc(m.name) + '"><button class="tog" data-a="out" data-id="' + m.id + '" aria-pressed="' + m.out + '">' + (m.out ? 'Épuisé' : 'Dispo') + '</button></div>';
+    }).join('');
+    return '<div class="view-title"><div><h2>Tableau de bord</h2><p>Les commandes arrivent par table en temps réel. Le client paie depuis son téléphone, ou en caisse si vous préférez.</p></div></div>' +
+      '<div class="stats"><div class="card stat"><span class="k">Encaissé en Mobile Money</span><span class="v num">' + fmt(paidSum) + '</span></div><div class="card stat"><span class="k">Tables en cours</span><span class="v">' + open + '</span></div><div class="card stat"><span class="k">Reste à encaisser</span><span class="v num">' + fmt(due) + '</span></div></div>' +
+      '<div class="split"><div style="display:grid;gap:16px;min-width:0"><section class="card"><div class="tgrid">' + cells + '</div></section><section class="card panel"><h3>Table ' + n + ' <span class="pill ' + st2[0] + '" style="vertical-align:middle;margin-left:6px">' + st2[1] + '</span></h3>' + detail + '</section></div>' +
+      '<section class="card panel" style="min-width:0"><h3>Menu et prix</h3><div>' + menu + '</div></section></div>';
+  }
+
+  /* ---------- QR ---------- */
+  function qrSvg(text) {
+    if (typeof qrcode !== 'function') return '<div style="padding:10px;font-size:12px">Bibliothèque QR indisponible</div>';
+    var q = qrcode(0, 'M'); q.addData(text); q.make();
+    var n = q.getModuleCount(), d = '', r, c, pad = 3;
+    for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + pad) + ' ' + (r + pad) + 'h1v1h-1z';
+    var size = n + pad * 2;
+    return '<svg viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges" role="img" aria-label="Code QR"><rect width="' + size + '" height="' + size + '" fill="#ffffff"/><path d="' + d + '" fill="#0b1520"/></svg>';
+  }
+  function qrGrid() {
+    var out = '';
+    for (var i = 1; i <= S.count; i++) {
+      out += '<div class="card qrcard"><div class="code">' + qrSvg(urlFor(i)) + '</div><div class="tn">Table ' + i + '</div><div class="url">' + esc(urlFor(i)) + '</div><div class="acts"><button class="btn sm" data-a="open" data-id="' + i + '">Aperçu client</button><button class="btn sm" data-a="copy" data-id="' + i + '">Copier le lien</button></div></div>';
+    }
+    return out;
+  }
+  function viewQr() {
+    return '<div class="view-title"><div><h2>Codes QR des tables</h2><p>Un code par table. Imprimez-les en lot et collez-les sur chaque table. Le lien contient le restaurant et le numéro de table.</p></div></div>' +
+      '<section class="card qrform"><div class="field"><label for="f-name">Nom du restaurant</label><input id="f-name" value="' + esc(S.name) + '" maxlength="40"></div><div class="field"><label for="f-base">Adresse du service</label><input id="f-base" value="' + esc(S.base) + '" inputmode="url"></div><div class="field"><label for="f-count">Nombre de tables</label><input id="f-count" type="number" min="1" max="40" value="' + S.count + '"></div></section>' +
+      '<div class="qrgrid" id="qrgrid">' + qrGrid() + '</div>';
+  }
+
+  /* ---------- routing / render ---------- */
+  var VIEWS = { client: viewClient, resto: viewResto, qr: viewQr };
+  function cur() { var h = (location.hash || '').slice(1); return VIEWS[h] ? h : 'client'; }
+  function render() {
+    var v = cur();
+    document.getElementById('app').innerHTML = VIEWS[v]();
+    document.querySelectorAll('nav a').forEach(function (a) { if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  }
+  window.addEventListener('hashchange', function () { clearTimeout(timer); if (S.ui.screen === 'wait') S.ui.screen = 'pay'; render(); });
+
+  function cartChange(id, d) {
+    var c = T(S.cur).cart, q = (c[id] || 0) + d;
+    if (q <= 0) delete c[id]; else c[id] = q;
+    if (S.ui.screen === 'cart' && !Object.keys(c).length) S.ui.screen = 'menu';
+  }
+  function pay() {
+    var digits = S.ui.phone.replace(/\D/g, '');
+    if (!/^(01\d{8}|\d{8})$/.test(digits)) { S.ui.err = 'Entrez un numéro à 10 chiffres, par exemple 01 97 00 00 00.'; render(); return; }
+    S.ui.err = ''; S.ui.screen = 'wait'; render();
+    var n = S.cur;
+    timer = setTimeout(function () {
+      var sub = tableTotal(n);
+      T(n).paid = { ref: 'QR-' + Math.random().toString(36).slice(2, 6).toUpperCase(), op: S.ui.op, amount: sub + tip(sub), t: now() };
+      S.ui.screen = 'done'; S.ui.tip = 0;
+      if (cur() === 'client' && S.cur === n) render();
+    }, 3200);
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-a]'); if (!b) return;
+    var a = b.dataset.a, id = b.dataset.id, t;
+    if (a === 'inc') cartChange(id, 1);
+    else if (a === 'dec') cartChange(id, -1);
+    else if (a === 'cat') S.ui.cat = id;
+    else if (a === 'screen') { S.ui.screen = id; S.ui.err = ''; }
+    else if (a === 'send') {
+      t = T(S.cur);
+      var items = Object.keys(t.cart).map(function (k) { return [k, t.cart[k]]; });
+      if (items.length) { t.orders.push({ id: S.nextOrder++, t: now(), items: items, st: 'new' }); t.cart = {}; t.paid = null; toast('Commande envoyée en cuisine'); }
+      S.ui.screen = 'menu';
+    }
+    else if (a === 'tip') S.ui.tip = Number(id);
+    else if (a === 'op') S.ui.op = id;
+    else if (a === 'pay') { pay(); return; }
+    else if (a === 'cancel') { clearTimeout(timer); S.ui.screen = 'pay'; }
+    else if (a === 'cash') { T(S.cur).asked = true; toast('Le serveur arrive avec l’addition'); }
+    else if (a === 'sel') S.ui.sel = Number(id);
+    else if (a === 'adv') { T(S.ui.sel).orders.forEach(function (o) { if (String(o.id) === id) o.st = o.st === 'new' ? 'ready' : 'served'; }); }
+    else if (a === 'cashpaid') { t = T(Number(id)); var sub = tableTotal(Number(id)); t.paid = { ref: 'CAISSE', op: 'mtn', amount: sub, t: now() }; t.asked = false; }
+    else if (a === 'free') { S.tables[Number(id)] = { cart: {}, orders: [], asked: false, paid: null }; }
+    else if (a === 'out') { var m = item(id); m.out = !m.out; }
+    else if (a === 'open') { S.cur = Number(id); S.ui.screen = 'menu'; location.hash = '#client'; return; }
+    else if (a === 'copy') {
+      var u = urlFor(Number(id));
+      var ok = function () { toast('Lien copié'); };
+      var ko = function () { toast(u); };
+      try { navigator.clipboard.writeText(u).then(ok, ko); } catch (err) { ko(); }
+      return;
+    }
+    else return;
+    render();
+  });
+
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'tsel') { S.cur = Number(e.target.value); S.ui.screen = 'menu'; S.ui.tip = 0; render(); }
+    else if (e.target.dataset && e.target.dataset.a === 'price') { var m = item(e.target.dataset.id); var v = Math.max(0, Number(e.target.value) || 0); m.price = v; render(); }
+  });
+  document.addEventListener('input', function (e) {
+    var id = e.target.id;
+    if (id === 'phone') S.ui.phone = e.target.value;
+    else if (id === 'f-name') { S.name = e.target.value.trim() || 'Mon restaurant'; document.getElementById('qrgrid').innerHTML = qrGrid(); }
+    else if (id === 'f-base') { S.base = e.target.value.trim() || 'https://menu.tondomaine.com'; document.getElementById('qrgrid').innerHTML = qrGrid(); }
+    else if (id === 'f-count') {
+      var n = Math.max(1, Math.min(40, parseInt(e.target.value, 10) || 1));
+      S.count = n; if (S.cur > n) S.cur = n; if (S.ui.sel > n) S.ui.sel = n;
+      document.getElementById('qrgrid').innerHTML = qrGrid();
+    }
+  });
+
+  render();
+})();
+</script>
+
+</body></html>
