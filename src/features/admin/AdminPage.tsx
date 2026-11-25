@@ -5,6 +5,8 @@ import { Button, EmptyState } from '@/components/ui';
 import { AdminDrawer } from './AdminDrawer';
 import { AdminMenuSection } from './AdminMenuSection';
 import { AdminNavContent } from './AdminNavContent';
+import { AdminTablesSection } from './AdminTablesSection';
+import { QrBatchPrintView } from './QrBatchPrintView';
 
 function AdminSectionPlaceholder({
   heading,
@@ -59,15 +61,8 @@ export function AdminPage() {
             path="menu"
             element={<Navigate to="/admin" replace />}
           />
-          <Route
-            path="tables"
-            element={
-              <AdminSectionPlaceholder
-                heading="Tables & QR"
-                description="La gestion des tables et l'impression en lot des codes QR seront disponibles ici."
-              />
-            }
-          />
+          <Route path="tables" element={<AdminTablesSection />} />
+          <Route path="tables/impression" element={<QrBatchPrintView />} />
           <Route
             path="personnel"
             element={

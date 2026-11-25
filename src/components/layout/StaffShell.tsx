@@ -35,7 +35,7 @@ export function StaffShell({
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-30 border-b border-border bg-surface">
+      <header className="no-print sticky top-0 z-30 border-b border-border bg-surface">
         <div className="mx-auto flex min-h-navbar max-w-content flex-wrap items-center justify-between gap-sm px-lg py-xs sm:px-xl">
           <div className="flex min-w-0 items-center gap-lg">
             <JunaLogo size={36} showWordmark subtitle="Chez Awa" />
@@ -87,15 +87,15 @@ export function StaffShell({
           <aside
             className={
               hideSidebarOnMobile
-                ? 'hidden shrink-0 lg:block lg:w-sidebar'
-                : 'w-full shrink-0 lg:w-sidebar'
+                ? 'no-print hidden shrink-0 lg:block lg:w-sidebar'
+                : 'no-print w-full shrink-0 lg:w-sidebar'
             }
           >
             {sidebar}
           </aside>
         )}
         <main className="min-w-0 flex-1">
-          <h1 className="mb-lg text-headline-large text-text-primary">{title}</h1>
+          <h1 className="no-print mb-lg text-headline-large text-text-primary">{title}</h1>
           {children}
         </main>
       </div>

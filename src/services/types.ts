@@ -84,6 +84,11 @@ export interface TableService {
   requestBill(slug: string, tableNumber: number): Promise<RestaurantTable>;
   releaseTable(slug: string, tableNumber: number): Promise<RestaurantTable>;
   createTable(slug: string, tableNumber: number): Promise<RestaurantTable>;
+  updateTableNumber(
+    slug: string,
+    tableId: string,
+    nextTableNumber: number,
+  ): Promise<RestaurantTable>;
   deleteTable(slug: string, tableNumber: number): Promise<void>;
 }
 

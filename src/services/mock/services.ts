@@ -353,6 +353,9 @@ export function createMockServices(): ServiceRegistry {
       await simulateLatency();
       const state = loadMockState();
       if (state.restaurant.slug !== slug) throw new Error('Restaurant introuvable.');
+      if (!Number.isInteger(tableNumber) || tableNumber < 1 || tableNumber > 999) {
+        throw new Error('Le numéro de table doit être un entier entre 1 et 999.');
+      }
       if (state.tables.some((t) => t.tableNumber === tableNumber)) {
         throw new Error(`La table ${tableNumber} existe déjà.`);
       }
@@ -371,6 +374,40 @@ export function createMockServices(): ServiceRegistry {
         timestamp: new Date().toISOString(),
       });
       return created;
+    },
+
+    async updateTableNumber(
+      slug: string,
+      tableId: string,
+      nextTableNumber: number,
+    ): Promise<RestaurantTable> {
+      await simulateLatency();
+      const state = loadMockState();
+      if (state.restaurant.slug !== slug) throw new Error('Restaurant introuvable.');
+      if (!Number.isInteger(nextTableNumber) || nextTableNumber < 1 || nextTableNumber > 999) {
+        throw new Error('Le numéro de table doit être un entier entre 1 et 999.');
+      }
+      const foundTable = state.tables.find((t) => t.id === tableId);
+      if (!foundTable) throw new Error('Table introuvable.');
+      if (foundTable.status !== 'free') {
+        throw new Error('Impossible de renuméroter une table ayant une session active.');
+      }
+      if (
+        state.tables.some(
+          (t) => t.id !== tableId && t.tableNumber === nextTableNumber,
+        )
+      ) {
+        throw new Error(`La table ${nextTableNumber} existe déjà.`);
+      }
+      foundTable.tableNumber = nextTableNumber;
+      saveMockState(state);
+      realtime.publish({
+        type: 'table.updated',
+        restaurantSlug: slug,
+        timestamp: new Date().toISOString(),
+        payload: { tableId: foundTable.id, tableNumber: nextTableNumber },
+      });
+      return foundTable;
     },
 
     async deleteTable(slug: string, tableNumber: number): Promise<void> {

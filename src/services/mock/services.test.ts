@@ -74,4 +74,49 @@ describe('mock services layer', () => {
 
     unsubscribe();
   });
+
+  it('creates, renumbers, and deletes free tables while blocking active sessions', async () => {
+    const svc = createMockServices();
+
+    const created = await svc.table.createTable('chez-awa', 15);
+    expect(created.tableNumber).toBe(15);
+    expect(created.status).toBe('free');
+
+    await expect(svc.table.createTable('chez-awa', 15)).rejects.toThrow(
+      'La table 15 existe déjà.',
+    );
+    await expect(svc.table.createTable('chez-awa', 0)).rejects.toThrow(
+      'Le numéro de table doit être un entier entre 1 et 999.',
+    );
+
+    const renumbered = await svc.table.updateTableNumber('chez-awa', created.id, 20);
+    expect(renumbered.tableNumber).toBe(20);
+    await expect(svc.table.updateTableNumber('chez-awa', created.id, 1)).rejects.toThrow(
+      'La table 1 existe déjà.',
+    );
+
+    // Open an active session on table 20
+    const dishes = await svc.menu.getDishes('chez-awa');
+    await svc.order.createOrder('chez-awa', 20, {
+      items: [
+        {
+          dishId: dishes[0].id,
+          dishName: dishes[0].name,
+          unitPriceFcfa: dishes[0].priceFcfa,
+          quantity: 1,
+        },
+      ],
+    });
+
+    await expect(svc.table.updateTableNumber('chez-awa', created.id, 21)).rejects.toThrow(
+      'Impossible de renuméroter une table ayant une session active.',
+    );
+    await expect(svc.table.deleteTable('chez-awa', 20)).rejects.toThrow(
+      'Impossible de supprimer une table ayant une session active.',
+    );
+
+    // Delete a free table succeeds
+    await svc.table.deleteTable('chez-awa', 12);
+    expect(await svc.table.getTable('chez-awa', 12)).toBeNull();
+  });
 });
