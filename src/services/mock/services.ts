@@ -1,4 +1,5 @@
 import { appConfig } from '@/config/env';
+import { canCancelOrder } from '@/domain/stateMachine';
 import type {
   AuthSession,
   Category,
@@ -544,7 +545,11 @@ export function createMockServices(): ServiceRegistry {
       const state = loadMockState();
       const found = state.orders.find((o) => o.id === orderId);
       if (!found) throw new Error('Commande introuvable.');
-      if (found.status === 'completed' || found.status === 'cancelled') {
+      const session = state.sessions.find((s) => s.id === found.sessionId);
+      if (!session || session.closedAt || session.status === 'paid') {
+        throw new Error("Impossible d'annuler une commande sur une table déjà payée.");
+      }
+      if (!canCancelOrder(found.status, session.status)) {
         throw new Error('Cette commande ne peut plus être annulée.');
       }
       found.status = 'cancelled';
@@ -602,6 +607,9 @@ export function createMockServices(): ServiceRegistry {
     }
 
     const items = getBillableSessionItems(state, foundTable.activeSessionId);
+    if (items.length === 0) {
+      throw new Error('Aucune tournée active à encaisser sur cette table.');
+    }
     const subtotalFcfa = items.reduce(
       (sum, item) => sum + item.unitPriceFcfa * item.quantity,
       0,
