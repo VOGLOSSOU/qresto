@@ -1,0 +1,21 @@
+/**
+ * Formats an integer/decimal amount in FCFA using a regular space as the thousands separator.
+ * Example: 3500 -> "3 500 FCFA"
+ */
+export function formatFcfa(amount: number): string {
+  const rounded = Math.round(amount);
+  const sign = rounded < 0 ? '-' : '';
+  const digits = Math.abs(rounded).toString();
+  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return `${sign}${grouped} FCFA`;
+}
+
+/**
+ * Formats an ISO timestamp string as local HH:MM.
+ */
+export function formatTime(isoDate: string): string {
+  const date = new Date(isoDate);
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
+}
