@@ -55,7 +55,12 @@ export function TableCard({
             Table {table.tableNumber}
           </span>
           {isPriority && (
-            <span className="mt-xs inline-flex items-center gap-1 text-body-small font-semibold text-accent">
+            <span
+              className={[
+                'mt-xs inline-flex items-center gap-1 text-body-small font-semibold',
+                isBillRequested ? 'text-accent-accessible' : 'text-primary',
+              ].join(' ')}
+            >
               <span
                 className={[
                   'inline-block h-2 w-2 rounded-full',

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
-import { ToastProvider } from '@/components/ui';
+import { NetworkStatusProvider, ToastProvider } from '@/components/ui';
 import { appConfig } from '@/config/env';
 import { AdminPage } from '@/features/admin/AdminPage';
 import { AuthProvider } from '@/features/auth/AuthContext';
@@ -23,7 +23,9 @@ function TableAliasRedirect() {
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <ToastProvider>
-      <AuthProvider>{children}</AuthProvider>
+      <NetworkStatusProvider>
+        <AuthProvider>{children}</AuthProvider>
+      </NetworkStatusProvider>
     </ToastProvider>
   );
 }

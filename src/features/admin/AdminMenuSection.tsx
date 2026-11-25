@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, Button, EmptyState, Skeleton, useToast } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Skeleton,
+  useNetworkStatus,
+  useRegisterRetry,
+  useToast,
+} from '@/components/ui';
 import { appConfig } from '@/config/env';
 import { services } from '@/services';
 import type { Category, Dish } from '@/types/domain';
@@ -30,6 +38,7 @@ function MenuAdminSkeleton() {
 export function AdminMenuSection() {
   const restaurantSlug = appConfig.defaultRestaurantSlug;
   const { showToast } = useToast();
+  const { reportServiceError, clearServiceError } = useNetworkStatus();
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [dishes, setDishes] = useState<Dish[]>([]);
@@ -67,17 +76,21 @@ export function AdminMenuSection() {
       setCategories(loadedCategories);
       setDishes(loadedDishes);
       setLoadError(null);
+      clearServiceError();
     } catch (err) {
       if (!isMountedRef.current || seq !== requestSeqRef.current) return;
-      setLoadError(
-        err instanceof Error ? err.message : 'Impossible de charger le menu du restaurant.',
-      );
+      const message =
+        err instanceof Error ? err.message : 'Impossible de charger le menu du restaurant.';
+      setLoadError(message);
+      reportServiceError(message, loadMenuData);
     } finally {
       if (isMountedRef.current && seq === requestSeqRef.current) {
         setIsLoading(false);
       }
     }
-  }, [restaurantSlug]);
+  }, [clearServiceError, reportServiceError, restaurantSlug]);
+
+  useRegisterRetry(loadMenuData);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -513,15 +526,19 @@ export function AdminMenuSection() {
                           <p className="line-clamp-2 text-body-small text-text-secondary">
                             {dish.description}
                           </p>
-                          <p className="text-label-large font-semibold text-accent">
+                          <p className="text-label-large font-semibold text-accent-accessible">
                             {formatFcfa(dish.priceFcfa)}
                           </p>
                         </div>
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-md sm:justify-end">
-                        <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-sm rounded-lg border border-divider bg-background px-md py-xs">
+                        <label
+                          htmlFor={`dish-availability-${dish.id}`}
+                          className="inline-flex min-h-[44px] cursor-pointer items-center gap-sm rounded-lg border border-divider bg-background px-md py-xs"
+                        >
                           <input
+                            id={`dish-availability-${dish.id}`}
                             type="checkbox"
                             role="switch"
                             {...({ switch: '' } as Record<string, string>)}

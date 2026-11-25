@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, Button, EmptyState, Skeleton, useToast } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Skeleton,
+  useNetworkStatus,
+  useRegisterRetry,
+  useToast,
+} from '@/components/ui';
 import { appConfig } from '@/config/env';
 import { getRoleLabel } from '@/features/auth/roles';
 import { services } from '@/services';
@@ -31,6 +39,7 @@ function StaffAdminSkeleton() {
 export function AdminStaffSection() {
   const restaurantSlug = appConfig.defaultRestaurantSlug;
   const { showToast } = useToast();
+  const { reportServiceError, clearServiceError } = useNetworkStatus();
 
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [accounts, setAccounts] = useState<StaffAccount[]>([]);
@@ -58,19 +67,23 @@ export function AdminStaffSection() {
       setRestaurant(loadedRestaurant);
       setAccounts(loadedAccounts);
       setLoadError(null);
+      clearServiceError();
     } catch (err) {
       if (!isMountedRef.current || seq !== requestSeqRef.current) return;
-      setLoadError(
+      const message =
         err instanceof Error
           ? err.message
-          : 'Impossible de charger les comptes du personnel.',
-      );
+          : 'Impossible de charger les comptes du personnel.';
+      setLoadError(message);
+      reportServiceError(message, loadStaffData);
     } finally {
       if (isMountedRef.current && seq === requestSeqRef.current) {
         setIsLoading(false);
       }
     }
-  }, [restaurantSlug]);
+  }, [clearServiceError, reportServiceError, restaurantSlug]);
+
+  useRegisterRetry(loadStaffData);
 
   useEffect(() => {
     isMountedRef.current = true;

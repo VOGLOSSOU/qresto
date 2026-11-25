@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Button, EmptyState, Skeleton, useToast } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Skeleton,
+  useNetworkStatus,
+  useRegisterRetry,
+  useToast,
+} from '@/components/ui';
 import { appConfig } from '@/config/env';
 import { getTableStatusMeta } from '@/domain/stateMachine';
 import { services } from '@/services';
@@ -37,6 +45,7 @@ function TablesAdminSkeleton() {
 export function AdminTablesSection() {
   const restaurantSlug = appConfig.defaultRestaurantSlug;
   const { showToast } = useToast();
+  const { reportServiceError, clearServiceError } = useNetworkStatus();
 
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [tables, setTables] = useState<RestaurantTable[]>([]);
@@ -64,19 +73,23 @@ export function AdminTablesSection() {
       setRestaurant(loadedRestaurant);
       setTables(loadedTables);
       setLoadError(null);
+      clearServiceError();
     } catch (err) {
       if (!isMountedRef.current || seq !== requestSeqRef.current) return;
-      setLoadError(
+      const message =
         err instanceof Error
           ? err.message
-          : 'Impossible de charger les tables du restaurant.',
-      );
+          : 'Impossible de charger les tables du restaurant.';
+      setLoadError(message);
+      reportServiceError(message, loadTablesData);
     } finally {
       if (isMountedRef.current && seq === requestSeqRef.current) {
         setIsLoading(false);
       }
     }
-  }, [restaurantSlug]);
+  }, [clearServiceError, reportServiceError, restaurantSlug]);
+
+  useRegisterRetry(loadTablesData);
 
   useEffect(() => {
     isMountedRef.current = true;

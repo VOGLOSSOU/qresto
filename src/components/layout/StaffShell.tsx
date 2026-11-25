@@ -35,6 +35,12 @@ export function StaffShell({
 
   return (
     <div className="min-h-screen bg-background">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-lg focus:py-sm focus:text-label-large focus:text-text-on-primary focus:shadow-lg"
+      >
+        Aller au contenu principal
+      </a>
       <header className="no-print sticky top-0 z-30 border-b border-border bg-surface">
         <div className="mx-auto flex min-h-navbar max-w-content flex-wrap items-center justify-between gap-sm px-lg py-xs sm:px-xl">
           <div className="flex min-w-0 items-center gap-lg">
@@ -94,7 +100,7 @@ export function StaffShell({
             {sidebar}
           </aside>
         )}
-        <main className="min-w-0 flex-1">
+        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
           <h1 className="no-print mb-lg text-headline-large text-text-primary">{title}</h1>
           {children}
         </main>

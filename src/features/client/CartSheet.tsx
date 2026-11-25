@@ -99,7 +99,7 @@ export function CartSheet({
                     </div>
                     <p className="text-body-small text-text-secondary">
                       {formatFcfa(item.unitPriceFcfa)} × {item.quantity} ={' '}
-                      <span className="font-semibold text-accent">
+                      <span className="font-semibold text-accent-accessible">
                         {formatFcfa(item.unitPriceFcfa * item.quantity)}
                       </span>
                     </p>
@@ -154,7 +154,7 @@ export function CartSheet({
               value={kitchenNote}
               onChange={(event) => onChangeKitchenNote(event.target.value)}
               placeholder="Ex. Sans piment, sauce à part..."
-              className="w-full resize-none rounded-lg border border-border bg-surface px-4 py-2.5 text-body-medium text-text-primary placeholder:text-text-light transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full resize-none rounded-lg border border-border bg-surface px-4 py-2.5 text-body-medium text-text-primary placeholder:text-text-secondary/80 transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
         </div>

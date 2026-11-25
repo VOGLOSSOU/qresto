@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Badge, Button, EmptyState, Skeleton } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Skeleton,
+  useNetworkStatus,
+  useRegisterRetry,
+} from '@/components/ui';
 import { appConfig } from '@/config/env';
 import { services } from '@/services';
 import type { Order, Payment, Restaurant, RestaurantTable } from '@/types/domain';
@@ -32,6 +39,7 @@ function RevenueAdminSkeleton() {
 export function AdminRevenueSection() {
   const restaurantSlug = appConfig.defaultRestaurantSlug;
   const tableCaptionId = useId();
+  const { reportServiceError, clearServiceError } = useNetworkStatus();
 
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -72,19 +80,23 @@ export function AdminRevenueSection() {
       setTables(loadedTables);
       setOrdersByTable(new Map(unpaidOrdersEntries));
       setLoadError(null);
+      clearServiceError();
     } catch (err) {
       if (!isMountedRef.current || seq !== requestSeqRef.current) return;
-      setLoadError(
+      const message =
         err instanceof Error
           ? err.message
-          : 'Impossible de charger les encaissements du jour.',
-      );
+          : 'Impossible de charger les encaissements du jour.';
+      setLoadError(message);
+      reportServiceError(message, loadRevenueData);
     } finally {
       if (isMountedRef.current && seq === requestSeqRef.current) {
         setIsLoading(false);
       }
     }
-  }, [restaurantSlug]);
+  }, [clearServiceError, reportServiceError, restaurantSlug]);
+
+  useRegisterRetry(loadRevenueData);
 
   useEffect(() => {
     isMountedRef.current = true;

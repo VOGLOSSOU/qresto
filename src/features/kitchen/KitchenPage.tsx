@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StaffShell } from '@/components/layout/StaffShell';
-import { Badge, Button, EmptyState, Skeleton, useToast } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Skeleton,
+  useNetworkStatus,
+  useRegisterRetry,
+  useToast,
+} from '@/components/ui';
 import { appConfig } from '@/config/env';
 import { services } from '@/services';
 import type { Order } from '@/types/domain';
@@ -49,6 +57,7 @@ function sortByArrivalAsc(list: Order[]): Order[] {
 export function KitchenPage() {
   const restaurantSlug = appConfig.defaultRestaurantSlug;
   const { showToast } = useToast();
+  const { reportServiceError, clearServiceError } = useNetworkStatus();
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -104,19 +113,23 @@ export function KitchenPage() {
       if (!isMountedRef.current) return;
       setOrders(sortByArrivalAsc(active));
       setLoadError(null);
+      clearServiceError();
     } catch (err) {
       if (!isMountedRef.current) return;
-      setLoadError(
+      const message =
         err instanceof Error
           ? err.message
-          : 'Impossible de charger la file des commandes.',
-      );
+          : 'Impossible de charger la file des commandes.';
+      setLoadError(message);
+      reportServiceError(message, loadActiveOrders);
     } finally {
       if (isMountedRef.current) {
         setIsLoading(false);
       }
     }
-  }, [restaurantSlug]);
+  }, [clearServiceError, reportServiceError, restaurantSlug]);
+
+  useRegisterRetry(loadActiveOrders);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -186,14 +199,15 @@ export function KitchenPage() {
             prev.map((item) => (item.id === updated.id ? updated : item)),
           ),
         );
+        clearServiceError();
       } catch (err) {
         if (!isMountedRef.current) return;
-        showToast(
+        const message =
           err instanceof Error
             ? err.message
-            : 'Impossible de mettre à jour le statut de la commande.',
-          'error',
-        );
+            : 'Impossible de mettre à jour le statut de la commande.';
+        showToast(message, 'error');
+        reportServiceError(message, () => handleAdvanceOrder(order, nextStatus));
       } finally {
         if (isMountedRef.current) {
           setUpdatingOrderIds((prev) => {
@@ -204,7 +218,7 @@ export function KitchenPage() {
         }
       }
     },
-    [restaurantSlug, showToast],
+    [clearServiceError, reportServiceError, restaurantSlug, showToast],
   );
 
   const soundToggleButton = (

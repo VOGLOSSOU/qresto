@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Badge, Button, EmptyState, JunaLogo, Skeleton, useToast } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  JunaLogo,
+  Skeleton,
+  useNetworkStatus,
+  useRegisterRetry,
+  useToast,
+} from '@/components/ui';
 import { appConfig } from '@/config/env';
 import { services } from '@/services';
 import type {
@@ -73,6 +82,7 @@ export function ClientMenuPage() {
   const { slug = '', tableNumber: rawTableNumber = '' } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { reportServiceError, clearServiceError } = useNetworkStatus();
 
   const parsedTableNumber = useMemo(() => {
     if (!/^\d+$/.test(rawTableNumber)) return null;
@@ -182,6 +192,7 @@ export function ClientMenuPage() {
         setDishes(loadedDishes);
         setOrders(loadedOrders);
         setErrorKind(null);
+        clearServiceError();
 
         if (
           (foundTable.status === 'occupied' || foundTable.status === 'bill_requested') &&
@@ -201,7 +212,12 @@ export function ClientMenuPage() {
             revealReceipt(sessionReceipt);
           }
         }
-      } catch {
+      } catch (err) {
+        const message =
+          err instanceof Error && err.message.trim().length > 0
+            ? err.message
+            : 'Impossible de synchroniser le menu. Vérifiez votre connexion.';
+        reportServiceError(message, () => loadData({ showSkeleton }));
         if (showSkeleton) {
           setErrorKind('generic');
         } else {
@@ -213,8 +229,18 @@ export function ClientMenuPage() {
         }
       }
     },
-    [parsedTableNumber, resetMenuData, revealReceipt, showToast, slug],
+    [
+      clearServiceError,
+      parsedTableNumber,
+      reportServiceError,
+      resetMenuData,
+      revealReceipt,
+      showToast,
+      slug,
+    ],
   );
+
+  useRegisterRetry(() => loadData({ showSkeleton: false }));
 
   useEffect(() => {
     void loadData({ showSkeleton: true });
@@ -357,6 +383,8 @@ export function ClientMenuPage() {
     [updateCart],
   );
 
+  const submitOrderRef = useRef<() => Promise<void>>(async () => undefined);
+
   const handleSubmitOrder = useCallback(async () => {
     if (parsedTableNumber === null || hydratedCartItems.length === 0 || isSubmittingOrder) return;
 
@@ -372,16 +400,30 @@ export function ClientMenuPage() {
       setPersistedReceipt(null);
       setCart(createEmptyCart());
       setIsCartOpen(false);
+      clearServiceError();
       showToast(`Tournée ${created.orderNumber} envoyée en cuisine !`, 'success');
     } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Impossible d'envoyer la tournée en cuisine.",
-        'error',
-      );
+      const message =
+        err instanceof Error ? err.message : "Impossible d'envoyer la tournée en cuisine.";
+      showToast(message, 'error');
+      reportServiceError(message, () => submitOrderRef.current());
     } finally {
       setIsSubmittingOrder(false);
     }
-  }, [cart.kitchenNote, hydratedCartItems, isSubmittingOrder, parsedTableNumber, showToast, slug]);
+  }, [
+    cart.kitchenNote,
+    clearServiceError,
+    hydratedCartItems,
+    isSubmittingOrder,
+    parsedTableNumber,
+    reportServiceError,
+    showToast,
+    slug,
+  ]);
+
+  useEffect(() => {
+    submitOrderRef.current = handleSubmitOrder;
+  }, [handleSubmitOrder]);
 
   const handleRequestCounterBill = useCallback(async () => {
     if (parsedTableNumber === null || isRequestingBill) return;
@@ -389,16 +431,24 @@ export function ClientMenuPage() {
     try {
       const updatedTable = await services.table.requestBill(slug, parsedTableNumber);
       setTable(updatedTable);
+      clearServiceError();
       showToast('Addition demandée : un serveur arrive à votre table.', 'success');
     } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Impossible de demander l'addition en caisse.",
-        'error',
-      );
+      const message =
+        err instanceof Error ? err.message : "Impossible de demander l'addition en caisse.";
+      showToast(message, 'error');
+      reportServiceError(message, handleRequestCounterBill);
     } finally {
       setIsRequestingBill(false);
     }
-  }, [isRequestingBill, parsedTableNumber, showToast, slug]);
+  }, [
+    clearServiceError,
+    isRequestingBill,
+    parsedTableNumber,
+    reportServiceError,
+    showToast,
+    slug,
+  ]);
 
   const handleFeexPaySuccess = useCallback(
     (result: { payment: Payment; receipt: Receipt }) => {
@@ -441,6 +491,12 @@ export function ClientMenuPage() {
 
   return (
     <div className="min-h-dvh bg-background pb-28">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-lg focus:py-sm focus:text-label-large focus:text-text-on-primary focus:shadow-lg"
+      >
+        Aller au contenu principal
+      </a>
       <header className="no-print sticky top-0 z-30 border-b border-divider bg-surface/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-content flex-wrap items-center justify-between gap-sm px-lg py-sm">
           <JunaLogo
@@ -483,7 +539,7 @@ export function ClientMenuPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-content px-lg py-xl">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-content px-lg py-xl focus:outline-none">
         {isLoading ? (
           <MenuSkeletonGrid />
         ) : errorKind === 'restaurant_not_found' ? (

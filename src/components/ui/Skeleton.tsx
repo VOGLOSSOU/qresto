@@ -19,7 +19,7 @@ export function Skeleton({
   return (
     <div
       aria-hidden="true"
-      className={['animate-pulse bg-surface-grey', baseClass, className]
+      className={['motion-safe:animate-pulse bg-surface-grey', baseClass, className]
         .filter(Boolean)
         .join(' ')}
       {...props}

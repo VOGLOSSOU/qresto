@@ -144,9 +144,11 @@ export function FeexPayPayment({
             <div className="grid grid-cols-1 gap-sm sm:grid-cols-3">
               {MOBILE_MONEY_OPERATORS.map((item) => {
                 const isSelected = operator === item.id;
+                const optionId = `${radioGroupName}-${item.id}`;
                 return (
                   <label
                     key={item.id}
+                    htmlFor={optionId}
                     className={[
                       'flex min-h-[48px] cursor-pointer items-center gap-sm rounded-lg border px-md py-sm transition-colors',
                       'focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2',
@@ -157,6 +159,7 @@ export function FeexPayPayment({
                     ].join(' ')}
                   >
                     <input
+                      id={optionId}
                       type="radio"
                       name={radioGroupName}
                       value={item.id}
@@ -217,7 +220,7 @@ export function FeexPayPayment({
               className="flex h-14 w-14 items-center justify-center rounded-full bg-primary-surface text-primary"
               aria-hidden="true"
             >
-              <svg className="h-7 w-7 animate-spin" viewBox="0 0 24 24" fill="none">
+              <svg className="h-7 w-7 motion-safe:animate-spin" viewBox="0 0 24 24" fill="none">
                 <circle
                   className="opacity-25"
                   cx="12"

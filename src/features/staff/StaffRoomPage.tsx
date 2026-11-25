@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StaffShell } from '@/components/layout/StaffShell';
-import { Button, EmptyState, Skeleton, useToast } from '@/components/ui';
+import {
+  Button,
+  EmptyState,
+  Skeleton,
+  useNetworkStatus,
+  useRegisterRetry,
+  useToast,
+} from '@/components/ui';
 import { appConfig } from '@/config/env';
 import {
   isPriorityTable,
@@ -38,6 +45,7 @@ const FILTER_OPTIONS: ReadonlyArray<{ id: RoomFilter; label: string }> = [
 export function StaffRoomPage() {
   const restaurantSlug = appConfig.defaultRestaurantSlug;
   const { showToast } = useToast();
+  const { reportServiceError, clearServiceError } = useNetworkStatus();
 
   const [rows, setRows] = useState<TableWithOrders[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -81,19 +89,23 @@ export function StaffRoomPage() {
 
       setRows(combined);
       setLoadError(null);
+      clearServiceError();
     } catch (err) {
       if (!isMountedRef.current || seq !== requestSeqRef.current) return;
-      setLoadError(
+      const message =
         err instanceof Error
           ? err.message
-          : 'Impossible de charger le plan des tables.',
-      );
+          : 'Impossible de charger le plan des tables.';
+      setLoadError(message);
+      reportServiceError(message, loadRoomData);
     } finally {
       if (isMountedRef.current && seq === requestSeqRef.current) {
         setIsLoading(false);
       }
     }
-  }, [restaurantSlug]);
+  }, [clearServiceError, reportServiceError, restaurantSlug]);
+
+  useRegisterRetry(loadRoomData);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -163,12 +175,12 @@ export function StaffRoomPage() {
         await loadRoomData();
       } catch (err) {
         if (!isMountedRef.current) return;
-        showToast(
+        const message =
           err instanceof Error
             ? err.message
-            : 'Impossible de marquer la tournée comme servie.',
-          'error',
-        );
+            : 'Impossible de marquer la tournée comme servie.';
+        showToast(message, 'error');
+        reportServiceError(message, () => handleServeOrder(order));
       } finally {
         if (isMountedRef.current) {
           setServingOrderIds((prev) => {
@@ -179,7 +191,7 @@ export function StaffRoomPage() {
         }
       }
     },
-    [restaurantSlug, showToast, loadRoomData],
+    [restaurantSlug, reportServiceError, showToast, loadRoomData],
   );
 
   const handleConfirmCancelOrder = useCallback(
@@ -250,17 +262,17 @@ export function StaffRoomPage() {
         await loadRoomData();
       } catch (err) {
         if (!isMountedRef.current) return;
-        showToast(
-          err instanceof Error ? err.message : 'Impossible de libérer cette table.',
-          'error',
-        );
+        const message =
+          err instanceof Error ? err.message : 'Impossible de libérer cette table.';
+        showToast(message, 'error');
+        reportServiceError(message, () => handleConfirmReleaseTable(tableNumber));
       } finally {
         if (isMountedRef.current) {
           setIsReleasingTable(false);
         }
       }
     },
-    [restaurantSlug, showToast, loadRoomData],
+    [restaurantSlug, reportServiceError, showToast, loadRoomData],
   );
 
   const checkoutRow = useMemo(
@@ -334,7 +346,7 @@ export function StaffRoomPage() {
                     isActive
                       ? 'border-primary bg-primary text-text-on-primary'
                       : option.id === 'priority' && count > 0
-                        ? 'border-accent bg-[#FFF6F2] text-accent hover:bg-accent/10'
+                        ? 'border-accent bg-[#FFF6F2] text-accent-accessible hover:bg-accent/10'
                         : 'border-border bg-surface text-text-primary hover:bg-surface-grey',
                   ].join(' ')}
                 >

@@ -25,7 +25,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   outline: 'border border-primary text-primary bg-transparent hover:bg-primary-surface',
   ghost: 'text-primary bg-transparent hover:bg-primary-surface',
   danger: 'bg-error text-white hover:opacity-90',
-  accent: 'bg-accent text-white hover:opacity-90',
+  accent: 'bg-accent-accessible text-white hover:bg-accent-hover',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -73,7 +73,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     >
       {isLoading ? (
         <svg
-          className="h-4 w-4 animate-spin shrink-0"
+          className="h-4 w-4 motion-safe:animate-spin shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"

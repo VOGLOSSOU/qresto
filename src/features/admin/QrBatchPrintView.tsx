@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, EmptyState, JunaLogo, Skeleton } from '@/components/ui';
+import {
+  Button,
+  EmptyState,
+  JunaLogo,
+  Skeleton,
+  useNetworkStatus,
+  useRegisterRetry,
+} from '@/components/ui';
 import { appConfig } from '@/config/env';
 import { services } from '@/services';
 import type { Restaurant, RestaurantTable } from '@/types/domain';
@@ -9,6 +16,7 @@ import { TableQrCode } from './TableQrCode';
 
 export function QrBatchPrintView() {
   const restaurantSlug = appConfig.defaultRestaurantSlug;
+  const { reportServiceError, clearServiceError } = useNetworkStatus();
 
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [tables, setTables] = useState<RestaurantTable[]>([]);
@@ -29,19 +37,23 @@ export function QrBatchPrintView() {
       setRestaurant(loadedRestaurant);
       setTables(loadedTables);
       setLoadError(null);
+      clearServiceError();
     } catch (err) {
       if (!isMountedRef.current) return;
-      setLoadError(
+      const message =
         err instanceof Error
           ? err.message
-          : 'Impossible de charger les tables pour impression.',
-      );
+          : 'Impossible de charger les tables pour impression.';
+      setLoadError(message);
+      reportServiceError(message, loadPrintData);
     } finally {
       if (isMountedRef.current) {
         setIsLoading(false);
       }
     }
-  }, [restaurantSlug]);
+  }, [clearServiceError, reportServiceError, restaurantSlug]);
+
+  useRegisterRetry(loadPrintData);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -193,9 +205,11 @@ export function QrBatchPrintView() {
               <div className="flex flex-wrap gap-sm">
                 {tables.map((table) => {
                   const isChecked = selectedIds.has(table.id);
+                  const checkboxId = `print-table-${table.id}`;
                   return (
                     <label
                       key={table.id}
+                      htmlFor={checkboxId}
                       className={[
                         'inline-flex min-h-[44px] cursor-pointer items-center gap-sm rounded-lg border px-md py-xs text-body-medium font-medium transition-colors',
                         isChecked
@@ -204,6 +218,7 @@ export function QrBatchPrintView() {
                       ].join(' ')}
                     >
                       <input
+                        id={checkboxId}
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => handleToggleTable(table.id)}

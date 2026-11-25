@@ -64,8 +64,8 @@ export function DishCard({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-sm pt-xs">
-          <span className="whitespace-nowrap text-label-large font-semibold text-accent">
+        <div className="flex flex-wrap items-center justify-between gap-sm pt-xs">
+          <span className="whitespace-nowrap text-label-large font-semibold text-accent-accessible">
             {formatFcfa(dish.priceFcfa)}
           </span>
 

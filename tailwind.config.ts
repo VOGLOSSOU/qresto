@@ -11,7 +11,11 @@ const config: Config = {
           dark: '#0F3D1A',
           surface: '#EEF5F0',
         },
-        accent: '#F4521E',
+        accent: {
+          DEFAULT: '#F4521E',
+          accessible: '#C23B10',
+          hover: '#A8310C',
+        },
         background: '#F7F7F7',
         surface: {
           DEFAULT: '#FFFFFF',

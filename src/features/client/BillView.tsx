@@ -231,9 +231,11 @@ export function BillView({
                   <div className="grid grid-cols-2 gap-sm sm:grid-cols-4">
                     {TIP_OPTIONS.map((option) => {
                       const isSelected = tipSelection.mode === option.mode;
+                      const optionId = `${tipGroupName}-${option.mode}`;
                       return (
                         <label
                           key={option.mode}
+                          htmlFor={optionId}
                           className={[
                             'flex min-h-[44px] cursor-pointer items-center justify-center gap-xs rounded-lg border px-md py-sm text-label-large transition-colors',
                             'focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2',
@@ -243,6 +245,7 @@ export function BillView({
                           ].join(' ')}
                         >
                           <input
+                            id={optionId}
                             type="radio"
                             name={tipGroupName}
                             value={option.mode}
