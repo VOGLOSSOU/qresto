@@ -8,6 +8,7 @@ interface StaffShellProps {
   title: string;
   children: ReactNode;
   sidebar?: ReactNode;
+  headerActions?: ReactNode;
 }
 
 const ADMIN_SPACE_LINKS = [
@@ -16,7 +17,7 @@ const ADMIN_SPACE_LINKS = [
   { to: '/salle', label: 'Caisse / Serveur' },
 ];
 
-export function StaffShell({ title, children, sidebar }: StaffShellProps) {
+export function StaffShell({ title, children, sidebar, headerActions }: StaffShellProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -34,6 +35,7 @@ export function StaffShell({ title, children, sidebar }: StaffShellProps) {
           </div>
 
           <div className="flex items-center gap-md md:order-3">
+            {headerActions}
             {user && (
               <div className="hidden items-center gap-sm sm:flex">
                 <span className="text-body-medium font-medium text-text-primary">

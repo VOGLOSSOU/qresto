@@ -30,3 +30,19 @@ export function formatDate(isoDate: string): string {
   const year = date.getFullYear();
   return `${day}/${month}/${year}`;
 }
+
+/**
+ * Formats elapsed time since an ISO timestamp for kitchen/live displays.
+ * Examples: "À l'instant", "il y a 4 min", "il y a 1 h 05 min".
+ */
+export function formatElapsedTime(isoDate: string, nowMs: number = Date.now()): string {
+  const createdMs = new Date(isoDate).getTime();
+  if (!Number.isFinite(createdMs)) return "À l'instant";
+  const diffMinutes = Math.floor(Math.max(0, nowMs - createdMs) / 60_000);
+  if (diffMinutes < 1) return "À l'instant";
+  if (diffMinutes < 60) return `il y a ${diffMinutes} min`;
+  const hours = Math.floor(diffMinutes / 60);
+  const minutes = diffMinutes % 60;
+  if (minutes === 0) return `il y a ${hours} h`;
+  return `il y a ${hours} h ${String(minutes).padStart(2, '0')} min`;
+}
