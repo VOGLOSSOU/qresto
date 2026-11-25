@@ -1,10 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Badge, Button, EmptyState, JunaLogo, Skeleton, useToast } from '@/components/ui';
 import { appConfig } from '@/config/env';
 import { services } from '@/services';
-import type { Category, Dish, Order, Restaurant, RestaurantTable } from '@/types/domain';
+import type {
+  Category,
+  Dish,
+  Order,
+  Payment,
+  Receipt,
+  Restaurant,
+  RestaurantTable,
+} from '@/types/domain';
 import { formatFcfa } from '@/utils/format';
+import { BillView } from './BillView';
 import { CartSheet } from './CartSheet';
 import {
   clearCart,
@@ -17,8 +26,11 @@ import {
   type CartState,
 } from './cartStorage';
 import { DishCard } from './DishCard';
+import { clearReceipt, loadReceipt, saveReceipt } from './receiptStorage';
+import { ReceiptView } from './ReceiptView';
 
 type LoadErrorKind = 'restaurant_not_found' | 'table_not_found' | 'generic';
+type ClientView = 'menu' | 'bill' | 'receipt';
 
 function MenuSkeletonGrid() {
   return (
@@ -80,8 +92,17 @@ export function ClientMenuPage() {
   const [cart, setCart] = useState<CartState>(() =>
     parsedTableNumber !== null ? loadCart(slug, parsedTableNumber) : createEmptyCart(),
   );
+  const [persistedReceipt, setPersistedReceipt] = useState<Receipt | null>(() =>
+    parsedTableNumber !== null ? loadReceipt(slug, parsedTableNumber) : null,
+  );
+  const [activeView, setActiveView] = useState<ClientView>(() =>
+    persistedReceipt ? 'receipt' : 'menu',
+  );
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
+  const [isRequestingBill, setIsRequestingBill] = useState(false);
+
+  const lastObservedSessionIdRef = useRef<string | null>(null);
 
   const resetMenuData = useCallback((nextRestaurant: Restaurant | null) => {
     setRestaurant(nextRestaurant);
@@ -91,15 +112,34 @@ export function ClientMenuPage() {
     setOrders([]);
   }, []);
 
-  // Reload persisted cart whenever the target (slug, tableNumber) changes
+  // Reload persisted cart & receipt whenever the target (slug, tableNumber) changes
   useEffect(() => {
+    lastObservedSessionIdRef.current = null;
     if (parsedTableNumber === null) {
       setCart(createEmptyCart());
+      setPersistedReceipt(null);
+      setActiveView('menu');
       return;
     }
     setCart(loadCart(slug, parsedTableNumber));
+    const storedReceipt = loadReceipt(slug, parsedTableNumber);
+    setPersistedReceipt(storedReceipt);
+    setActiveView(storedReceipt ? 'receipt' : 'menu');
     setIsCartOpen(false);
   }, [slug, parsedTableNumber]);
+
+  const revealReceipt = useCallback(
+    (receipt: Receipt) => {
+      lastObservedSessionIdRef.current = null;
+      if (parsedTableNumber !== null) {
+        saveReceipt(slug, parsedTableNumber, receipt);
+      }
+      setPersistedReceipt(receipt);
+      setActiveView('receipt');
+      setIsCartOpen(false);
+    },
+    [parsedTableNumber, slug],
+  );
 
   const loadData = useCallback(
     async (options: { showSkeleton?: boolean } = {}) => {
@@ -142,6 +182,25 @@ export function ClientMenuPage() {
         setDishes(loadedDishes);
         setOrders(loadedOrders);
         setErrorKind(null);
+
+        if (
+          (foundTable.status === 'occupied' || foundTable.status === 'bill_requested') &&
+          foundTable.activeSessionId
+        ) {
+          lastObservedSessionIdRef.current = foundTable.activeSessionId;
+        } else if (
+          foundTable.status === 'paid' &&
+          foundTable.activeSessionId &&
+          lastObservedSessionIdRef.current === foundTable.activeSessionId
+        ) {
+          const sessionReceipt = await services.payment.getReceiptForSession(
+            slug,
+            foundTable.activeSessionId,
+          );
+          if (sessionReceipt) {
+            revealReceipt(sessionReceipt);
+          }
+        }
       } catch {
         if (showSkeleton) {
           setErrorKind('generic');
@@ -154,7 +213,7 @@ export function ClientMenuPage() {
         }
       }
     },
-    [parsedTableNumber, resetMenuData, showToast, slug],
+    [parsedTableNumber, resetMenuData, revealReceipt, showToast, slug],
   );
 
   useEffect(() => {
@@ -307,7 +366,10 @@ export function ClientMenuPage() {
         items: hydratedCartItems,
         kitchenNote: cart.kitchenNote.trim() || undefined,
       });
+      lastObservedSessionIdRef.current = created.sessionId;
       clearCart(slug, parsedTableNumber);
+      clearReceipt(slug, parsedTableNumber);
+      setPersistedReceipt(null);
       setCart(createEmptyCart());
       setIsCartOpen(false);
       showToast(`Tournée ${created.orderNumber} envoyée en cuisine !`, 'success');
@@ -320,6 +382,31 @@ export function ClientMenuPage() {
       setIsSubmittingOrder(false);
     }
   }, [cart.kitchenNote, hydratedCartItems, isSubmittingOrder, parsedTableNumber, showToast, slug]);
+
+  const handleRequestCounterBill = useCallback(async () => {
+    if (parsedTableNumber === null || isRequestingBill) return;
+    setIsRequestingBill(true);
+    try {
+      const updatedTable = await services.table.requestBill(slug, parsedTableNumber);
+      setTable(updatedTable);
+      showToast('Addition demandée : un serveur arrive à votre table.', 'success');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Impossible de demander l'addition en caisse.",
+        'error',
+      );
+    } finally {
+      setIsRequestingBill(false);
+    }
+  }, [isRequestingBill, parsedTableNumber, showToast, slug]);
+
+  const handleFeexPaySuccess = useCallback(
+    (result: { payment: Payment; receipt: Receipt }) => {
+      revealReceipt(result.receipt);
+      showToast('Paiement confirmé ! Voici votre reçu numérique.', 'success');
+    },
+    [revealReceipt, showToast],
+  );
 
   const categoryPills = useMemo(
     () => [{ id: 'all', name: 'Tous' }, ...categories.map((c) => ({ id: c.id, name: c.name }))],
@@ -354,19 +441,39 @@ export function ClientMenuPage() {
 
   return (
     <div className="min-h-dvh bg-background pb-28">
-      <header className="sticky top-0 z-30 border-b border-divider bg-surface/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-content items-center justify-between gap-md px-lg py-sm">
+      <header className="no-print sticky top-0 z-30 border-b border-divider bg-surface/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-content flex-wrap items-center justify-between gap-sm px-lg py-sm">
           <JunaLogo
             size={36}
             showWordmark
             subtitle={restaurant?.name ?? (slug || 'Restaurant')}
           />
           {parsedTableNumber !== null && (
-            <div className="flex shrink-0 items-center gap-sm">
-              {activeOrderCount > 0 && (
-                <Badge variant="success">
-                  {activeOrderCount} {activeOrderCount > 1 ? 'tournées' : 'tournée'}
-                </Badge>
+            <div className="flex shrink-0 flex-wrap items-center gap-sm">
+              {showMenuContent && activeView === 'menu' && persistedReceipt && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveView('receipt')}
+                >
+                  Mon reçu
+                </Button>
+              )}
+              {showMenuContent && activeView === 'menu' && !isTablePaid && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setActiveView('bill')}
+                >
+                  <span>Ma note</span>
+                  {activeOrderCount > 0 && (
+                    <Badge variant="success">
+                      {activeOrderCount} {activeOrderCount > 1 ? 'tournées' : 'tournée'}
+                    </Badge>
+                  )}
+                </Button>
               )}
               <span className="whitespace-nowrap rounded-full bg-primary-surface px-md py-xs text-label-large text-primary">
                 Table {parsedTableNumber}
@@ -416,6 +523,23 @@ export function ClientMenuPage() {
                 Réessayer
               </Button>
             }
+          />
+        ) : activeView === 'receipt' && persistedReceipt ? (
+          <ReceiptView
+            receipt={persistedReceipt}
+            tableStatus={table?.status}
+            onBackToMenu={() => setActiveView('menu')}
+          />
+        ) : activeView === 'bill' && table && parsedTableNumber !== null ? (
+          <BillView
+            slug={slug}
+            tableNumber={parsedTableNumber}
+            tableStatus={table.status}
+            orders={orders}
+            isRequestingBill={isRequestingBill}
+            onBackToMenu={() => setActiveView('menu')}
+            onRequestCounterBill={() => void handleRequestCounterBill()}
+            onFeexPaySuccess={handleFeexPaySuccess}
           />
         ) : (
           <div className="space-y-xl">
@@ -494,11 +618,11 @@ export function ClientMenuPage() {
         )}
       </main>
 
-      {showMenuContent && cartItemCount > 0 && (
+      {showMenuContent && activeView === 'menu' && cartItemCount > 0 && (
         <div
           role="region"
           aria-label="Panier en cours"
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-divider bg-surface/95 px-lg py-md shadow-lg backdrop-blur-sm"
+          className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-divider bg-surface/95 px-lg py-md shadow-lg backdrop-blur-sm"
         >
           <div className="mx-auto flex max-w-content items-center justify-between gap-md">
             <div className="min-w-0">
