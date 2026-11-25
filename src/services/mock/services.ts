@@ -1,5 +1,6 @@
 import { appConfig } from '@/config/env';
 import { canCancelOrder } from '@/domain/stateMachine';
+import { compressImageFileToDataUrl } from '@/utils/imageCompression';
 import type {
   AuthSession,
   Category,
@@ -272,49 +273,7 @@ export function createMockServices(): ServiceRegistry {
 
     async uploadDishImage(file: File): Promise<string> {
       await simulateLatency();
-      const rawDataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          if (typeof reader.result === 'string') {
-            resolve(reader.result);
-          } else {
-            reject(new Error("Impossible de lire l'image sélectionnée."));
-          }
-        };
-        reader.onerror = () => reject(new Error("Échec du chargement de l'image."));
-        reader.readAsDataURL(file);
-      });
-
-      // Resize and compress via Canvas in browser environments to protect localStorage quota.
-      if (typeof document === 'undefined' || typeof Image === 'undefined') {
-        return rawDataUrl;
-      }
-
-      try {
-        return await new Promise<string>((resolve) => {
-          const img = new Image();
-          img.onload = () => {
-            const maxWidth = 800;
-            const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-            const targetWidth = Math.max(1, Math.round(img.width * scale));
-            const targetHeight = Math.max(1, Math.round(img.height * scale));
-            const canvas = document.createElement('canvas');
-            canvas.width = targetWidth;
-            canvas.height = targetHeight;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) {
-              resolve(rawDataUrl);
-              return;
-            }
-            ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
-            resolve(canvas.toDataURL('image/jpeg', 0.78));
-          };
-          img.onerror = () => resolve(rawDataUrl);
-          img.src = rawDataUrl;
-        });
-      } catch {
-        return rawDataUrl;
-      }
+      return compressImageFileToDataUrl(file);
     },
   };
 

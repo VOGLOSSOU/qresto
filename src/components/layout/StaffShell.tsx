@@ -8,6 +8,7 @@ interface StaffShellProps {
   title: string;
   children: ReactNode;
   sidebar?: ReactNode;
+  hideSidebarOnMobile?: boolean;
   headerActions?: ReactNode;
 }
 
@@ -17,7 +18,13 @@ const ADMIN_SPACE_LINKS = [
   { to: '/salle', label: 'Caisse / Serveur' },
 ];
 
-export function StaffShell({ title, children, sidebar, headerActions }: StaffShellProps) {
+export function StaffShell({
+  title,
+  children,
+  sidebar,
+  hideSidebarOnMobile = false,
+  headerActions,
+}: StaffShellProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -77,7 +84,15 @@ export function StaffShell({ title, children, sidebar, headerActions }: StaffShe
 
       <div className="mx-auto flex max-w-content flex-col gap-xl px-lg py-xl sm:px-xl lg:flex-row">
         {sidebar && (
-          <aside className="w-full shrink-0 lg:w-sidebar">{sidebar}</aside>
+          <aside
+            className={
+              hideSidebarOnMobile
+                ? 'hidden shrink-0 lg:block lg:w-sidebar'
+                : 'w-full shrink-0 lg:w-sidebar'
+            }
+          >
+            {sidebar}
+          </aside>
         )}
         <main className="min-w-0 flex-1">
           <h1 className="mb-lg text-headline-large text-text-primary">{title}</h1>
