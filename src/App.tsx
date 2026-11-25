@@ -6,7 +6,7 @@ import { AdminPage } from '@/features/admin/AdminPage';
 import { AuthProvider } from '@/features/auth/AuthContext';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RequireRole, RootRedirect } from '@/features/auth/RouteGuards';
-import { ClientTablePlaceholderPage } from '@/features/client/ClientTablePlaceholderPage';
+import { ClientMenuPage } from '@/features/client/ClientMenuPage';
 import { KitchenPage } from '@/features/kitchen/KitchenPage';
 import { StaffRoomPage } from '@/features/staff/StaffRoomPage';
 
@@ -36,7 +36,7 @@ export function AppRoutes() {
 
       {/* Espace Client public */}
       <Route path="/table/:tableNumber" element={<TableAliasRedirect />} />
-      <Route path="/r/:slug/t/:tableNumber" element={<ClientTablePlaceholderPage />} />
+      <Route path="/r/:slug/t/:tableNumber" element={<ClientMenuPage />} />
 
       {/* Espace Cuisine (kitchen, admin) */}
       <Route element={<RequireRole allowedRoles={['kitchen', 'admin']} />}>
