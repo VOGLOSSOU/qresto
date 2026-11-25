@@ -164,9 +164,9 @@ export function AdminTablesSection() {
     }
   };
 
-  const handleDownloadPng = (tableNumber: number) => {
+  const handleDownloadPng = async (tableNumber: number) => {
     try {
-      downloadTableQrPng(restaurantSlug, tableNumber);
+      await downloadTableQrPng(restaurantSlug, tableNumber);
       showToast(`Code QR de la Table ${tableNumber} téléchargé (PNG).`, 'success');
     } catch (err) {
       showToast(
@@ -309,7 +309,7 @@ export function AdminTablesSection() {
                     size="sm"
                     fullWidth
                     aria-label={`Télécharger le QR de la table ${table.tableNumber} en PNG`}
-                    onClick={() => handleDownloadPng(table.tableNumber)}
+                    onClick={() => void handleDownloadPng(table.tableNumber)}
                   >
                     Télécharger PNG
                   </Button>

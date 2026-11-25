@@ -181,10 +181,10 @@ describe('Admin Tables & QR management (/admin/tables)', () => {
       }),
     );
 
-    expect(anchorClickSpy).toHaveBeenCalledTimes(1);
     expect(
       await screen.findByText(/code qr de la table 4 téléchargé/i),
     ).toBeInTheDocument();
+    expect(anchorClickSpy).toHaveBeenCalledTimes(1);
 
     anchorClickSpy.mockRestore();
   });

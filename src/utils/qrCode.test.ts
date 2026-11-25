@@ -38,14 +38,14 @@ describe('qrCode utilities', () => {
     expect(matrix[size - 4][3]).toBe(true);
   });
 
-  it('builds an SVG path and exports a valid PNG data URL', () => {
+  it('builds an SVG path and exports a valid PNG data URL', async () => {
     const url = 'https://qresto.juna.bj/r/chez-awa/t/7';
     const matrix = generateQrMatrix(url);
     const path = qrMatrixToSvgPath(matrix);
     expect(path.startsWith('M')).toBe(true);
     expect(path).toContain('h1v1h-1z');
 
-    const pngDataUrl = renderQrToPngDataUrl(url, { size: 256 });
+    const pngDataUrl = await renderQrToPngDataUrl(url, { size: 256 });
     expect(pngDataUrl.startsWith('data:image/png;base64,')).toBe(true);
 
     // Verify PNG magic signature (89 50 4E 47 0D 0A 1A 0A)
