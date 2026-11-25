@@ -1,27 +1,14 @@
 import { useId, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { StaffShell } from '@/components/layout/StaffShell';
-import { Button, EmptyState } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { AdminDrawer } from './AdminDrawer';
 import { AdminMenuSection } from './AdminMenuSection';
 import { AdminNavContent } from './AdminNavContent';
+import { AdminRevenueSection } from './AdminRevenueSection';
+import { AdminStaffSection } from './AdminStaffSection';
 import { AdminTablesSection } from './AdminTablesSection';
 import { QrBatchPrintView } from './QrBatchPrintView';
-
-function AdminSectionPlaceholder({
-  heading,
-  description,
-}: {
-  heading: string;
-  description: string;
-}) {
-  return (
-    <section className="space-y-lg">
-      <h2 className="text-headline-medium text-text-primary">{heading}</h2>
-      <EmptyState title="Section en préparation" description={description} />
-    </section>
-  );
-}
 
 export function AdminPage() {
   const drawerId = useId();
@@ -63,24 +50,8 @@ export function AdminPage() {
           />
           <Route path="tables" element={<AdminTablesSection />} />
           <Route path="tables/impression" element={<QrBatchPrintView />} />
-          <Route
-            path="personnel"
-            element={
-              <AdminSectionPlaceholder
-                heading="Gestion du personnel"
-                description="La gestion des comptes Cuisine et Caisse / Serveur sera disponible ici."
-              />
-            }
-          />
-          <Route
-            path="encaissements"
-            element={
-              <AdminSectionPlaceholder
-                heading="Encaissements du jour"
-                description="Le suivi temps réel des encaissements Mobile Money et Caisse sera disponible ici."
-              />
-            }
-          />
+          <Route path="personnel" element={<AdminStaffSection />} />
+          <Route path="encaissements" element={<AdminRevenueSection />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
       </StaffShell>

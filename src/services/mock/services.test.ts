@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockServices, setMockLatencyMs } from './services';
-import { resetMockStorage } from './storage';
+import { loadMockState, resetMockStorage, saveMockState } from './storage';
 
 describe('mock services layer', () => {
   beforeEach(() => {
@@ -118,5 +118,54 @@ describe('mock services layer', () => {
     // Delete a free table succeeds
     await svc.table.deleteTable('chez-awa', 12);
     expect(await svc.table.getTable('chez-awa', 12)).toBeNull();
+  });
+
+  it('enforces unique emails when updating staff accounts and filters getDailyPayments to today', async () => {
+    const svc = createMockServices();
+    const accounts = await svc.staff.getStaffAccounts('chez-awa');
+    const kitchen = accounts.find((a) => a.email === 'cuisine@chezawa.bj')!;
+
+    await expect(
+      svc.staff.updateStaffAccount('chez-awa', kitchen.id, {
+        email: 'salle@chezawa.bj',
+      }),
+    ).rejects.toThrow('Un compte avec cet email existe déjà.');
+
+    // Create one payment today and inject one payment from yesterday
+    const dishes = await svc.menu.getDishes('chez-awa');
+    await svc.order.createOrder('chez-awa', 1, {
+      items: [
+        {
+          dishId: dishes[0].id,
+          dishName: dishes[0].name,
+          unitPriceFcfa: dishes[0].priceFcfa,
+          quantity: 1,
+        },
+      ],
+    });
+    const todayPayment = await svc.payment.markPaidAtCounter('chez-awa', 1, {
+      method: 'cash',
+    });
+
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const state = loadMockState();
+    state.payments.push({
+      id: 'pay-yesterday',
+      sessionId: 'session-yesterday',
+      restaurantId: state.restaurant.id,
+      tableNumber: 4,
+      reference: 'JQR-000001',
+      channel: 'feexpay',
+      operator: 'mtn_momo',
+      subtotalFcfa: 5000,
+      tipFcfa: 0,
+      totalFcfa: 5000,
+      paidAt: yesterday.toISOString(),
+    });
+    saveMockState(state);
+
+    const dailyPayments = await svc.payment.getDailyPayments('chez-awa');
+    expect(dailyPayments.map((p) => p.id)).toEqual([todayPayment.payment.id]);
   });
 });

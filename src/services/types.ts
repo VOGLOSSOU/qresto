@@ -141,6 +141,7 @@ export interface CreateStaffInput {
 export interface UpdateStaffInput {
   name?: string;
   email?: string;
+  password?: string;
   role?: Extract<StaffRole, 'kitchen' | 'staff'>;
   active?: boolean;
 }

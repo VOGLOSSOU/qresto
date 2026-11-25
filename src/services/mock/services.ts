@@ -61,6 +61,16 @@ function createId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+function isSameLocalCalendarDay(isoDate: string, reference: Date): boolean {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return false;
+  return (
+    parsed.getFullYear() === reference.getFullYear() &&
+    parsed.getMonth() === reference.getMonth() &&
+    parsed.getDate() === reference.getDate()
+  );
+}
+
 export function createMockServices(): ServiceRegistry {
   const realtime: RealtimeService = createMockRealtimeService();
 
@@ -687,7 +697,10 @@ export function createMockServices(): ServiceRegistry {
       await simulateLatency();
       const state = loadMockState();
       if (state.restaurant.slug !== slug) return [];
-      return [...state.payments].sort((a, b) => b.paidAt.localeCompare(a.paidAt));
+      const today = new Date();
+      return state.payments
+        .filter((item) => isSameLocalCalendarDay(item.paidAt, today))
+        .sort((a, b) => b.paidAt.localeCompare(a.paidAt));
     },
 
     async getReceiptForSession(slug: string, sessionId: string): Promise<Receipt | null> {
@@ -747,7 +760,20 @@ export function createMockServices(): ServiceRegistry {
       const record = state.staff.find((s) => s.id === staffId);
       if (!record) throw new Error('Compte introuvable.');
       if (input.name !== undefined) record.name = input.name.trim();
-      if (input.email !== undefined) record.email = input.email.trim().toLowerCase();
+      if (input.email !== undefined) {
+        const normalizedEmail = input.email.trim().toLowerCase();
+        if (
+          state.staff.some(
+            (s) => s.id !== staffId && s.email.toLowerCase() === normalizedEmail,
+          )
+        ) {
+          throw new Error('Un compte avec cet email existe déjà.');
+        }
+        record.email = normalizedEmail;
+      }
+      if (input.password !== undefined && input.password.length > 0) {
+        record.password = input.password;
+      }
       if (input.role !== undefined && record.role !== 'admin') record.role = input.role;
       if (input.active !== undefined) record.active = input.active;
       saveMockState(state);
