@@ -25,7 +25,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   outline: 'border border-primary text-primary bg-transparent hover:bg-primary-surface',
   ghost: 'text-primary bg-transparent hover:bg-primary-surface',
   danger: 'bg-error text-white hover:opacity-90',
-  accent: 'bg-accent-accessible text-white hover:bg-accent-hover',
+  accent: 'bg-accent text-white hover:opacity-90',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
