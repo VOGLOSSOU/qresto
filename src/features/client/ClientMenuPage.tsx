@@ -498,20 +498,23 @@ export function ClientMenuPage() {
         Aller au contenu principal
       </a>
       <header className="no-print sticky top-0 z-30 border-b border-divider bg-surface/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-content flex-wrap items-center justify-between gap-sm px-lg py-sm">
+        <div className="mx-auto flex max-w-content flex-nowrap items-center justify-between gap-2 px-3 py-sm sm:px-lg">
           <JunaLogo
-            size={36}
+            size={32}
             showWordmark
             subtitle={restaurant?.name ?? (slug || 'Restaurant')}
+            className="min-w-0 flex-1"
+            titleClassName="text-sm sm:text-base"
           />
           {parsedTableNumber !== null && (
-            <div className="flex shrink-0 flex-wrap items-center gap-sm">
+            <div className="flex shrink-0 items-center gap-1.5">
               {showMenuContent && activeView === 'menu' && persistedReceipt && (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => setActiveView('receipt')}
+                  className="!h-10 !min-h-[40px] !min-w-0 whitespace-nowrap !px-2.5 !text-xs sm:!h-9 sm:!min-h-[36px] sm:!px-3.5 sm:!text-sm"
                 >
                   Mon reçu
                 </Button>
@@ -522,16 +525,19 @@ export function ClientMenuPage() {
                   variant="secondary"
                   size="sm"
                   onClick={() => setActiveView('bill')}
+                  className="!h-10 !min-h-[40px] !min-w-0 whitespace-nowrap !px-2.5 !text-xs sm:!h-9 sm:!min-h-[36px] sm:!px-3.5 sm:!text-sm"
                 >
-                  <span>Ma note</span>
-                  {activeOrderCount > 0 && (
-                    <Badge variant="success">
-                      {activeOrderCount} {activeOrderCount > 1 ? 'tournées' : 'tournée'}
-                    </Badge>
-                  )}
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <span>Ma note</span>
+                    {activeOrderCount > 0 && (
+                      <Badge variant="success">
+                        {activeOrderCount} {activeOrderCount > 1 ? 'tournées' : 'tournée'}
+                      </Badge>
+                    )}
+                  </span>
                 </Button>
               )}
-              <span className="whitespace-nowrap rounded-full bg-primary-surface px-md py-xs text-label-large text-primary">
+              <span className="inline-flex h-10 items-center whitespace-nowrap rounded-full bg-primary-surface px-2.5 text-xs font-semibold text-primary sm:h-9 sm:px-3.5 sm:text-sm">
                 Table {parsedTableNumber}
               </span>
             </div>

@@ -6,6 +6,7 @@ interface JunaLogoProps {
   /** Optional subtitle displayed below the product name (e.g. restaurant name). */
   subtitle?: string;
   className?: string;
+  titleClassName?: string;
 }
 
 export function JunaLogo({
@@ -13,6 +14,7 @@ export function JunaLogo({
   showWordmark = true,
   subtitle,
   className = '',
+  titleClassName = 'text-title-large',
 }: JunaLogoProps) {
   // Charte Juna §1: free clearspace margin >= 1/4 of logo height around the artwork.
   const clearSpace = Math.ceil(size / 4);
@@ -34,7 +36,9 @@ export function JunaLogo({
       </div>
       {showWordmark && (
         <div className="min-w-0 leading-tight">
-          <span className="block text-title-large font-bold tracking-tight text-text-primary">
+          <span
+            className={`block truncate font-bold tracking-tight text-text-primary ${titleClassName}`}
+          >
             Juna QResto
           </span>
           {subtitle && (
