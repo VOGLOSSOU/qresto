@@ -33,7 +33,7 @@ describe('Admin Daily Revenue (/admin/encaissements)', () => {
 
     const splitKpi = screen.getByTestId('kpi-channel-split');
     expect(within(splitKpi).getByText('Mobile Money')).toBeInTheDocument();
-    expect(within(splitKpi).getByText('Caisse (Espèces / Carte)')).toBeInTheDocument();
+    expect(within(splitKpi).getByText('Caisse')).toBeInTheDocument();
     expect(within(splitKpi).getByText('0 Mobile Money · 0 Caisse')).toBeInTheDocument();
 
     const occupiedKpi = screen.getByTestId('kpi-occupied-tables');

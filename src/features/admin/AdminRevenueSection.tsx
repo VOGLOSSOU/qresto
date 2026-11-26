@@ -190,19 +190,19 @@ export function AdminRevenueSection() {
             Mobile Money vs Caisse
           </p>
           <div className="space-y-xs">
-            <div className="flex items-baseline justify-between gap-sm">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
               <span className="text-body-small text-text-secondary">
                 Mobile Money
               </span>
-              <span className="text-body-medium font-semibold text-text-primary">
+              <span className="ml-auto whitespace-nowrap text-right text-body-medium font-semibold tabular-nums text-text-primary">
                 {formatFcfa(kpis.feexPayTotalFcfa)}
               </span>
             </div>
-            <div className="flex items-baseline justify-between gap-sm">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
               <span className="text-body-small text-text-secondary">
-                Caisse (Espèces / Carte)
+                Caisse
               </span>
-              <span className="text-body-medium font-semibold text-text-primary">
+              <span className="ml-auto whitespace-nowrap text-right text-body-medium font-semibold tabular-nums text-text-primary">
                 {formatFcfa(kpis.counterTotalFcfa)}
               </span>
             </div>
