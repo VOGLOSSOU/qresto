@@ -227,7 +227,7 @@ export function StaffRoomPage() {
         await services.payment.markPaidAtCounter(restaurantSlug, tableNumber, { method });
         if (!isMountedRef.current) return;
         setTableToCheckout(null);
-        const methodLabel = method === 'cash' ? 'Espèces' : 'TPE';
+        const methodLabel = method === 'cash' ? 'Espèces' : 'Carte';
         showToast(
           `Table ${tableNumber} encaissée (${methodLabel}). Reçu envoyé au client.`,
           'success',

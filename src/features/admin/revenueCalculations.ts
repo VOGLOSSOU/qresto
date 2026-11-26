@@ -93,5 +93,5 @@ export function getRevenueChannelLabel(
   if (channel === 'cash') {
     return 'Caisse - Espèces';
   }
-  return 'Caisse - TPE';
+  return 'Caisse - Carte';
 }

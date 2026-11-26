@@ -144,12 +144,12 @@ describe('computeDailyRevenueKpis', () => {
 });
 
 describe('getRevenueChannelLabel', () => {
-  it('formats Mobile Money, Caisse - Espèces, and Caisse - TPE labels clearly', () => {
+  it('formats Mobile Money, Caisse - Espèces, and Caisse - Carte labels clearly', () => {
     expect(getRevenueChannelLabel('feexpay', 'mtn_momo')).toBe(
       'Mobile Money (MTN MoMo)',
     );
     expect(getRevenueChannelLabel('feexpay')).toBe('Mobile Money');
     expect(getRevenueChannelLabel('cash')).toBe('Caisse - Espèces');
-    expect(getRevenueChannelLabel('tpe')).toBe('Caisse - TPE');
+    expect(getRevenueChannelLabel('tpe')).toBe('Caisse - Carte');
   });
 });

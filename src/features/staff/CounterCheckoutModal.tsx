@@ -23,7 +23,7 @@ const PAYMENT_METHODS: ReadonlyArray<{
   },
   {
     value: 'tpe',
-    label: 'TPE',
+    label: 'Carte',
     description: 'Règlement par carte bancaire sur terminal de paiement',
   },
 ];

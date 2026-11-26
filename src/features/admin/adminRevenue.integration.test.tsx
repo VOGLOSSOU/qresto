@@ -32,8 +32,9 @@ describe('Admin Daily Revenue (/admin/encaissements)', () => {
     expect(within(totalKpi).getByText('0 FCFA')).toBeInTheDocument();
 
     const splitKpi = screen.getByTestId('kpi-channel-split');
-    expect(within(splitKpi).getByText('Mobile Money (FeexPay)')).toBeInTheDocument();
-    expect(within(splitKpi).getByText('Caisse (Espèces / TPE)')).toBeInTheDocument();
+    expect(within(splitKpi).getByText('Mobile Money')).toBeInTheDocument();
+    expect(within(splitKpi).getByText('Caisse (Espèces / Carte)')).toBeInTheDocument();
+    expect(within(splitKpi).getByText('0 Mobile Money · 0 Caisse')).toBeInTheDocument();
 
     const occupiedKpi = screen.getByTestId('kpi-occupied-tables');
     expect(within(occupiedKpi).getByText(/^0$/)).toBeInTheDocument();
@@ -161,6 +162,9 @@ describe('Admin Daily Revenue (/admin/encaissements)', () => {
     expect(
       within(paymentsTable).getByText(tpeResult.payment.reference),
     ).toBeInTheDocument();
-    expect(within(paymentsTable).getByText(/caisse - tpe/i)).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('kpi-channel-split')).getByText('1 Mobile Money · 2 Caisse'),
+    ).toBeInTheDocument();
+    expect(within(paymentsTable).getByText(/caisse - carte/i)).toBeInTheDocument();
   });
 });

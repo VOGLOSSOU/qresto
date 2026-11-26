@@ -100,7 +100,7 @@ export function BillView({
           <p className="font-semibold text-info">Addition demandée en caisse</p>
           <p className="mt-xs text-body-small text-text-primary">
             Un serveur arrive à votre table pour encaisser votre note. Vous pouvez toujours
-            régler immédiatement via FeexPay ou renvoyer une nouvelle tournée depuis le menu.
+            régler immédiatement par Mobile Money ou renvoyer une nouvelle tournée depuis le menu.
           </p>
         </div>
       )}
@@ -320,7 +320,7 @@ export function BillView({
                     Ou régler en caisse
                   </h3>
                   <p className="mt-xs text-body-small text-text-secondary">
-                    Demandez l&apos;addition pour régler en espèces ou par TPE avec un serveur.
+                    Demandez l&apos;addition pour régler en espèces ou par carte avec un serveur.
                   </p>
                 </div>
                 <Button

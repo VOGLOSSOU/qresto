@@ -112,16 +112,17 @@ describe('billCalculations', () => {
 
     it('formats payment channel labels for FeexPay operators and counter methods', () => {
       expect(getPaymentChannelLabel('feexpay', 'mtn_momo')).toBe(
-        'Mobile Money (FeexPay - MTN MoMo)',
+        'Mobile Money (MTN MoMo)',
       );
       expect(getPaymentChannelLabel('feexpay', 'moov_money')).toBe(
-        'Mobile Money (FeexPay - Moov Money)',
+        'Mobile Money (Moov Money)',
       );
       expect(getPaymentChannelLabel('feexpay', 'celtiis_cash')).toBe(
-        'Mobile Money (FeexPay - Celtiis Cash)',
+        'Mobile Money (Celtiis Cash)',
       );
+      expect(getPaymentChannelLabel('feexpay')).toBe('Mobile Money');
       expect(getPaymentChannelLabel('cash')).toBe('Caisse (Espèces)');
-      expect(getPaymentChannelLabel('tpe')).toBe('Caisse (TPE)');
+      expect(getPaymentChannelLabel('tpe')).toBe('Caisse (Carte)');
     });
   });
 });

@@ -92,12 +92,12 @@ export function getPaymentChannelLabel(
 ): string {
   if (channel === 'feexpay') {
     if (operator) {
-      return `Mobile Money (FeexPay - ${getMobileMoneyOperatorLabel(operator)})`;
+      return `Mobile Money (${getMobileMoneyOperatorLabel(operator)})`;
     }
-    return 'Mobile Money (FeexPay)';
+    return 'Mobile Money';
   }
   if (channel === 'cash') {
     return 'Caisse (Espèces)';
   }
-  return 'Caisse (TPE)';
+  return 'Caisse (Carte)';
 }

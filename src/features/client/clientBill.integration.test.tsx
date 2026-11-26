@@ -134,7 +134,7 @@ describe('Client bill (Ma note), tip, FeexPay / counter payment, and digital rec
 
       const phoneInput = screen.getByLabelText(/numéro mobile money/i);
       await user.type(phoneInput, '97123456'); // only 8 digits -> invalid
-      await user.click(screen.getByRole('button', { name: /payer 3 850 fcfa via feexpay/i }));
+      await user.click(screen.getByRole('button', { name: /payer 3 850 fcfa par mobile money/i }));
 
       expect(
         screen.getByText(/veuillez saisir un numéro béninois valide de 10 chiffres/i),
@@ -144,7 +144,7 @@ describe('Client bill (Ma note), tip, FeexPay / counter payment, and digital rec
       // Fix to valid 10-digit +229 number
       await user.clear(phoneInput);
       await user.type(phoneInput, '+229 01 97 12 34 56');
-      await user.click(screen.getByRole('button', { name: /payer 3 850 fcfa via feexpay/i }));
+      await user.click(screen.getByRole('button', { name: /payer 3 850 fcfa par mobile money/i }));
 
       // Waiting screen with simulation panel
       expect(
@@ -158,18 +158,18 @@ describe('Client bill (Ma note), tip, FeexPay / counter payment, and digital rec
       await user.click(screen.getByRole('button', { name: /réessayer/i }));
 
       // Submit again -> simulate expiration -> error + retry
-      await user.click(screen.getByRole('button', { name: /payer 3 850 fcfa via feexpay/i }));
+      await user.click(screen.getByRole('button', { name: /payer 3 850 fcfa par mobile money/i }));
       await user.click(screen.getByRole('button', { name: /simuler expiration/i }));
       expect(screen.getByText(/demande de paiement expirée/i)).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: /réessayer/i }));
 
       // Submit again -> simulate success -> digital receipt
-      await user.click(screen.getByRole('button', { name: /payer 3 850 fcfa via feexpay/i }));
+      await user.click(screen.getByRole('button', { name: /payer 3 850 fcfa par mobile money/i }));
       await user.click(screen.getByRole('button', { name: /simuler succès/i }));
 
       expect(await screen.findByRole('heading', { name: /reçu numérique/i })).toBeInTheDocument();
       expect(screen.getByText(/JQR-\d{6}/)).toBeInTheDocument();
-      expect(screen.getByText('Mobile Money (FeexPay - Moov Money)')).toBeInTheDocument();
+      expect(screen.getByText('Mobile Money (Moov Money)')).toBeInTheDocument();
       expect(screen.getByText('350 FCFA')).toBeInTheDocument();
       expect(screen.getByText('3 850 FCFA')).toBeInTheDocument();
 
@@ -248,7 +248,7 @@ describe('Client bill (Ma note), tip, FeexPay / counter payment, and digital rec
     });
 
     expect(await screen.findByRole('heading', { name: /reçu numérique/i })).toBeInTheDocument();
-    expect(screen.getByText('Caisse (TPE)')).toBeInTheDocument();
+    expect(screen.getByText('Caisse (Carte)')).toBeInTheDocument();
 
     // Server manually releases the table -> receipt remains displayed in this client tab
     await act(async () => {

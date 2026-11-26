@@ -153,7 +153,7 @@ export function AdminRevenueSection() {
           Encaissements du jour
         </h2>
         <p className="text-body-medium text-text-secondary">
-          Suivi en temps réel des règlements Mobile Money (FeexPay) et Caisse pour{' '}
+          Suivi en temps réel des règlements Mobile Money et Caisse pour{' '}
           <strong className="text-text-primary">
             {restaurant?.name ?? 'votre restaurant'}
           </strong>
@@ -192,7 +192,7 @@ export function AdminRevenueSection() {
           <div className="space-y-xs">
             <div className="flex items-baseline justify-between gap-sm">
               <span className="text-body-small text-text-secondary">
-                Mobile Money (FeexPay)
+                Mobile Money
               </span>
               <span className="text-body-medium font-semibold text-text-primary">
                 {formatFcfa(kpis.feexPayTotalFcfa)}
@@ -200,7 +200,7 @@ export function AdminRevenueSection() {
             </div>
             <div className="flex items-baseline justify-between gap-sm">
               <span className="text-body-small text-text-secondary">
-                Caisse (Espèces / TPE)
+                Caisse (Espèces / Carte)
               </span>
               <span className="text-body-medium font-semibold text-text-primary">
                 {formatFcfa(kpis.counterTotalFcfa)}
@@ -208,7 +208,7 @@ export function AdminRevenueSection() {
             </div>
           </div>
           <p className="text-body-small text-text-secondary">
-            {kpis.feexPayCount} FeexPay / {kpis.counterCount} Caisse
+            {kpis.feexPayCount} Mobile Money · {kpis.counterCount} Caisse
           </p>
         </article>
 
@@ -269,7 +269,7 @@ export function AdminRevenueSection() {
         {payments.length === 0 ? (
           <EmptyState
             title="Aucun encaissement enregistré aujourd'hui"
-            description="Les paiements Mobile Money (FeexPay) et Caisse apparaîtront ici automatiquement en temps réel dès le premier règlement."
+            description="Les paiements Mobile Money et Caisse apparaîtront ici automatiquement en temps réel dès le premier règlement."
           />
         ) : (
           <div

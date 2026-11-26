@@ -352,7 +352,7 @@ describe('Staff room dashboard (/salle)', () => {
     const checkoutT9 = await screen.findByRole('dialog', {
       name: /encaissement en caisse - table 9/i,
     });
-    const tpeRadio = within(checkoutT9).getByRole('radio', { name: /tpe/i });
+    const tpeRadio = within(checkoutT9).getByRole('radio', { name: /carte/i });
     await user.click(tpeRadio);
     expect(tpeRadio).toBeChecked();
 

@@ -151,7 +151,7 @@ describe('Full end-to-end Juna QResto flow (Client -> Cuisine -> Salle -> Admin)
     // Pay with FeexPay (MTN MoMo + valid 10-digit +229 number)
     await user.click(screen.getByLabelText(/mtn momo/i));
     await user.type(screen.getByLabelText(/numéro mobile money/i), '0197123456');
-    await user.click(screen.getByRole('button', { name: /payer 7 700 fcfa via feexpay/i }));
+    await user.click(screen.getByRole('button', { name: /payer 7 700 fcfa par mobile money/i }));
 
     // Confirm simulated FeexPay USSD validation
     const confirmPaymentBtn = await screen.findByRole('button', {

@@ -78,7 +78,7 @@ export function FeexPayPayment({
       setServiceError(
         err instanceof Error
           ? err.message
-          : 'Une erreur est survenue lors de la validation du paiement FeexPay.',
+          : 'Une erreur est survenue lors de la validation du paiement Mobile Money.',
       );
       setStep('failed');
     } finally {
@@ -129,10 +129,10 @@ export function FeexPayPayment({
             Payer par Mobile Money
           </h3>
           <p className="text-body-small text-text-secondary">
-            Paiement sécurisé via FeexPay
+            Paiement sécurisé par Mobile Money
           </p>
         </div>
-        <Badge variant="primary">FeexPay</Badge>
+        <Badge variant="primary">Mobile Money</Badge>
       </div>
 
       {step === 'form' && (
@@ -208,7 +208,7 @@ export function FeexPayPayment({
             fullWidth
             disabled={disabled || totalFcfa <= 0}
           >
-            Payer {formatFcfa(totalFcfa)} via FeexPay
+            Payer {formatFcfa(totalFcfa)} par Mobile Money
           </Button>
         </form>
       )}
@@ -241,7 +241,7 @@ export function FeexPayPayment({
                 En attente de confirmation sur votre téléphone
               </h4>
               <p className="text-body-medium text-text-secondary">
-                Validez la demande FeexPay de{' '}
+                Validez la demande Mobile Money de{' '}
                 <strong className="font-semibold text-accent">
                   {formatFcfa(totalFcfa)}
                 </strong>{' '}
@@ -266,7 +266,7 @@ export function FeexPayPayment({
           {useMocks && (
             <div className="rounded-lg border border-dashed border-border bg-surface-grey/60 p-md">
               <p className="mb-sm text-body-small font-medium text-text-secondary">
-                Simulation FeexPay (mode démo)
+                Simulation Mobile Money (mode démo)
               </p>
               <div className="flex flex-wrap gap-sm">
                 <Button
