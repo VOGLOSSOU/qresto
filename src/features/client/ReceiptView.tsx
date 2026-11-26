@@ -13,7 +13,7 @@ export function ReceiptView({ receipt, tableStatus, onBackToMenu }: ReceiptViewP
   const channelLabel = getPaymentChannelLabel(receipt.channel, receipt.operator);
 
   return (
-    <div className="mx-auto max-w-xl space-y-lg">
+    <div className="receipt-print-container mx-auto max-w-xl space-y-lg print:space-y-0">
       {tableStatus === 'free' && (
         <div
           role="status"
@@ -105,7 +105,7 @@ export function ReceiptView({ receipt, tableStatus, onBackToMenu }: ReceiptViewP
         </dl>
 
         <p className="border-t border-divider pt-md text-center text-body-small text-text-secondary">
-          Merci pour votre visite chez {receipt.restaurantName} - Juna QResto
+          Merci pour votre visite — {receipt.restaurantName} · Juna QResto
         </p>
       </article>
 

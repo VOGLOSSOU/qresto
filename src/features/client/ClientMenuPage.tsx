@@ -490,7 +490,7 @@ export function ClientMenuPage() {
   let renderedCardIndex = 0;
 
   return (
-    <div className="min-h-dvh bg-background pb-28">
+    <div className="min-h-dvh bg-background pb-28 print:h-auto print:min-h-0 print:bg-white print:pb-0">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-lg focus:py-sm focus:text-label-large focus:text-text-on-primary focus:shadow-lg"
@@ -539,7 +539,7 @@ export function ClientMenuPage() {
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-content px-lg py-xl focus:outline-none">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-content px-lg py-xl focus:outline-none print:max-w-none print:p-0">
         {isLoading ? (
           <MenuSkeletonGrid />
         ) : errorKind === 'restaurant_not_found' ? (
