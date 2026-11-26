@@ -34,7 +34,8 @@ describe('Admin Daily Revenue (/admin/encaissements)', () => {
     const splitKpi = screen.getByTestId('kpi-channel-split');
     expect(within(splitKpi).getByText('Mobile Money')).toBeInTheDocument();
     expect(within(splitKpi).getByText('Caisse')).toBeInTheDocument();
-    expect(within(splitKpi).getByText('0 Mobile Money · 0 Caisse')).toBeInTheDocument();
+    expect(within(splitKpi).getByText('0 Mobile Money')).toBeInTheDocument();
+    expect(within(splitKpi).getByText('0 Caisse')).toBeInTheDocument();
 
     const occupiedKpi = screen.getByTestId('kpi-occupied-tables');
     expect(within(occupiedKpi).getByText(/^0$/)).toBeInTheDocument();
@@ -163,7 +164,10 @@ describe('Admin Daily Revenue (/admin/encaissements)', () => {
       within(paymentsTable).getByText(tpeResult.payment.reference),
     ).toBeInTheDocument();
     expect(
-      within(screen.getByTestId('kpi-channel-split')).getByText('1 Mobile Money · 2 Caisse'),
+      within(screen.getByTestId('kpi-channel-split')).getByText('1 Mobile Money'),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('kpi-channel-split')).getByText('2 Caisse'),
     ).toBeInTheDocument();
     expect(within(paymentsTable).getByText(/caisse - carte/i)).toBeInTheDocument();
   });

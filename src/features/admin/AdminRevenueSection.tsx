@@ -207,8 +207,11 @@ export function AdminRevenueSection() {
               </span>
             </div>
           </div>
-          <p className="text-body-small text-text-secondary">
-            {kpis.feexPayCount} Mobile Money · {kpis.counterCount} Caisse
+          <p className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-body-small text-text-secondary">
+            <span className="whitespace-nowrap">{kpis.feexPayCount} Mobile Money</span>
+            <span className="ml-auto whitespace-nowrap text-right">
+              {kpis.counterCount} Caisse
+            </span>
           </p>
         </article>
 
