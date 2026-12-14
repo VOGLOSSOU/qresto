@@ -30,23 +30,26 @@ describe('kitchenAudio', () => {
     const exponentialRampToValueAtTime = vi.fn();
     const resume = vi.fn().mockResolvedValue(undefined);
 
-    const mockAudioContext = vi.fn().mockImplementation(() => ({
-      currentTime: 0,
-      state: 'suspended',
-      destination: {},
-      resume,
-      createOscillator: () => ({
-        type: 'sine',
-        frequency: { setValueAtTime },
-        connect: connectOsc,
-        start,
-        stop,
-      }),
-      createGain: () => ({
-        gain: { setValueAtTime, exponentialRampToValueAtTime },
-        connect: connectGain,
-      }),
-    }));
+    // Regular function (not arrow) so the mock is constructible with `new` (Vitest >= 4).
+    const mockAudioContext = vi.fn().mockImplementation(function () {
+      return {
+        currentTime: 0,
+        state: 'suspended',
+        destination: {},
+        resume,
+        createOscillator: () => ({
+          type: 'sine',
+          frequency: { setValueAtTime },
+          connect: connectOsc,
+          start,
+          stop,
+        }),
+        createGain: () => ({
+          gain: { setValueAtTime, exponentialRampToValueAtTime },
+          connect: connectGain,
+        }),
+      };
+    });
 
     window.AudioContext = mockAudioContext as unknown as typeof AudioContext;
 
