@@ -1,0 +1,118 @@
+{
+  "meta": {
+    "brand": "Juna Eats",
+    "date": "2026-11-24",
+    "source": "juna-web/tailwind.config.ts et app/globals.css",
+    "format": "JSON simple, valeurs CSS ; pas le format DTCG"
+  },
+  "colors": {
+    "primary": "#1A5C2A",
+    "primary-light": "#2E7D40",
+    "primary-dark": "#0F3D1A",
+    "primary-surface": "#EEF5F0",
+    "accent": "#F4521E",
+    "background": "#F7F7F7",
+    "surface": "#FFFFFF",
+    "surface-grey": "#F0F0F0",
+    "text-primary": "#1A1A1A",
+    "text-secondary": "#6B6B6B",
+    "text-light": "#AAAAAA",
+    "text-on-primary": "#FFFFFF",
+    "border": "#E0E0E0",
+    "divider": "#F0F0F0",
+    "success": "#2E7D32",
+    "error": "#D32F2F",
+    "warning": "#F9A825",
+    "info": "#0277BD",
+    "status-pending": "#9E9E9E",
+    "status-confirmed": "#1565C0",
+    "status-preparing": "#F57C00",
+    "status-ready": "#388E3C",
+    "status-delivering": "#F57C00",
+    "status-delivered": "#1A5C2A",
+    "status-completed": "#1A5C2A",
+    "status-cancelled": "#D32F2F"
+  },
+  "font": {
+    "family": "Plus Jakarta Sans",
+    "fallback": "sans-serif",
+    "loadedWeights": [
+      400,
+      500,
+      600,
+      700
+    ]
+  },
+  "spacing": {
+    "xs": "4px",
+    "sm": "8px",
+    "md": "12px",
+    "lg": "16px",
+    "xl": "24px",
+    "xxl": "32px",
+    "xxxl": "48px"
+  },
+  "radius": {
+    "sm": "8px",
+    "md": "12px",
+    "lg": "16px",
+    "xl": "24px",
+    "full": "9999px"
+  },
+  "shadow": {
+    "sm": "0 1px 3px rgba(0,0,0,0.08)",
+    "md": "0 4px 12px rgba(0,0,0,0.10)",
+    "lg": "0 8px 24px rgba(0,0,0,0.12)"
+  },
+  "layout": {
+    "contentMaxWidth": "1280px",
+    "sidebarWidth": "260px",
+    "navbarHeight": "64px"
+  },
+  "typography": {
+    "display-large": {
+      "size": 32,
+      "weight": 700
+    },
+    "display-medium": {
+      "size": 28,
+      "weight": 700
+    },
+    "headline-large": {
+      "size": 24,
+      "weight": 600
+    },
+    "headline-medium": {
+      "size": 20,
+      "weight": 600
+    },
+    "title-large": {
+      "size": 18,
+      "weight": 600
+    },
+    "title-medium": {
+      "size": 16,
+      "weight": 500
+    },
+    "body-large": {
+      "size": 16,
+      "weight": 400
+    },
+    "body-medium": {
+      "size": 14,
+      "weight": 400
+    },
+    "body-small": {
+      "size": 12,
+      "weight": 400
+    },
+    "label-large": {
+      "size": 14,
+      "weight": 600
+    },
+    "label-small": {
+      "size": 11,
+      "weight": 500
+    }
+  }
+}
