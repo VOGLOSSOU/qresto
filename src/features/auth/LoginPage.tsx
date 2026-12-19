@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { Button, Input, JunaLogo } from '@/components/ui';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { MarketingShell } from '@/components/layout/MarketingShell';
+import { Button, Input } from '@/components/ui';
 import { appConfig } from '@/config/env';
 import { services } from '@/services';
 import { validateLoginForm, type LoginFormErrors } from '@/utils/validation';
@@ -56,11 +57,10 @@ export function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-background px-lg py-xl">
+    <MarketingShell nav="register-only" contentClassName="items-center justify-center px-lg py-xxxl">
       <div className="w-full max-w-[440px] rounded-lg border border-border bg-surface p-xl shadow-sm sm:p-xxl">
         <div className="mb-xl flex flex-col items-center text-center">
-          <JunaLogo size={48} showWordmark subtitle="Chez Awa" />
-          <h1 className="mt-lg text-headline-large text-text-primary">
+          <h1 className="text-headline-large text-text-primary">
             Connexion personnel
           </h1>
           <p className="mt-xs text-body-medium text-text-secondary">
@@ -146,7 +146,14 @@ export function LoginPage() {
             </div>
           </section>
         )}
+
+        <p className="mt-xl text-center text-body-medium text-text-secondary">
+          Pas encore de compte ?{' '}
+          <Link to="/inscription" className="font-semibold text-primary hover:underline">
+            Inscrivez votre restaurant
+          </Link>
+        </p>
       </div>
-    </main>
+    </MarketingShell>
   );
 }

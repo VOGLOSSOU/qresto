@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { Button, Input, JunaLogo } from '@/components/ui';
+import { MarketingShell } from '@/components/layout/MarketingShell';
+import { Button, Input } from '@/components/ui';
 import { validateRegisterForm, type RegisterFormErrors } from '@/utils/validation';
 import { useAuth } from './AuthContext';
 import { getDefaultRouteForRole } from './roles';
@@ -63,13 +64,10 @@ export function RegisterPage() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-background px-lg py-xl">
+    <MarketingShell nav="login-only" contentClassName="items-center justify-center px-lg py-xxxl">
       <div className="w-full max-w-[460px] rounded-lg border border-border bg-surface p-xl shadow-sm sm:p-xxl">
         <div className="mb-xl flex flex-col items-center text-center">
-          <Link to="/">
-            <JunaLogo size={48} showWordmark />
-          </Link>
-          <h1 className="mt-lg text-headline-large text-text-primary">
+          <h1 className="text-headline-large text-text-primary">
             Créez votre compte restaurant
           </h1>
           <p className="mt-xs text-body-medium text-text-secondary">
@@ -174,6 +172,6 @@ export function RegisterPage() {
           </Link>
         </p>
       </div>
-    </main>
+    </MarketingShell>
   );
 }
