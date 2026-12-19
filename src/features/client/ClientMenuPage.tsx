@@ -254,7 +254,8 @@ export function ClientMenuPage() {
         event.type === 'table.updated' ||
         event.type === 'order.created' ||
         event.type === 'order.updated' ||
-        event.type === 'payment.completed'
+        event.type === 'payment.completed' ||
+        event.type === 'connection.resynced'
       ) {
         void loadData({ showSkeleton: false });
       }
@@ -385,15 +386,32 @@ export function ClientMenuPage() {
 
   const submitOrderRef = useRef<() => Promise<void>>(async () => undefined);
 
+  // Si la réponse d'un envoi se perd (coupure réseau), le panier reste rempli
+  // et l'utilisateur peut renvoyer — sans ce jeton, le serveur créerait une
+  // seconde tournée identique. On ne régénère un nouveau jeton que si le
+  // contenu réellement envoyé change, jamais à chaque nouvelle tentative.
+  const pendingOrderSubmissionRef = useRef<{ key: string; signature: string } | null>(null);
+
   const handleSubmitOrder = useCallback(async () => {
     if (parsedTableNumber === null || hydratedCartItems.length === 0 || isSubmittingOrder) return;
+
+    const signature = JSON.stringify({
+      items: hydratedCartItems.map((item) => [item.dishId, item.quantity]),
+      kitchenNote: cart.kitchenNote.trim(),
+    });
+    const pending = pendingOrderSubmissionRef.current;
+    const clientRequestId =
+      pending && pending.signature === signature ? pending.key : crypto.randomUUID();
+    pendingOrderSubmissionRef.current = { key: clientRequestId, signature };
 
     setIsSubmittingOrder(true);
     try {
       const created = await services.order.createOrder(slug, parsedTableNumber, {
         items: hydratedCartItems,
         kitchenNote: cart.kitchenNote.trim() || undefined,
+        clientRequestId,
       });
+      pendingOrderSubmissionRef.current = null;
       lastObservedSessionIdRef.current = created.sessionId;
       clearCart(slug, parsedTableNumber);
       clearReceipt(slug, parsedTableNumber);
@@ -602,6 +620,7 @@ export function ClientMenuPage() {
             onBackToMenu={() => setActiveView('menu')}
             onRequestCounterBill={() => void handleRequestCounterBill()}
             onFeexPaySuccess={handleFeexPaySuccess}
+            onCheckPaymentStatus={() => void loadData({ showSkeleton: false })}
           />
         ) : (
           <div className="space-y-xl">

@@ -99,7 +99,7 @@ export function AdminMenuSection() {
     void loadMenuData();
     const unsubscribe = services.realtime.subscribe((event) => {
       if (event.restaurantSlug !== restaurantSlug) return;
-      if (event.type === 'menu.updated') {
+      if (event.type === 'menu.updated' || event.type === 'connection.resynced') {
         void loadMenuData();
       }
     });

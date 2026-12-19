@@ -1,6 +1,8 @@
+import type { AuthSession } from '@/types/domain';
 import { appConfig } from '@/config/env';
 
 const TOKEN_STORAGE_KEY = 'juna_qresto_api_token_v1';
+const SESSION_CACHE_KEY = 'juna_qresto_api_session_cache_v1';
 const REQUEST_TIMEOUT_MS = 30000;
 
 function hasLocalStorage(): boolean {
@@ -31,6 +33,41 @@ export function setToken(token: string | null): void {
     }
   } catch {
     // Ignore storage quota/availability errors — the in-memory token still works.
+  }
+}
+
+// Dernière session connue, mise en cache à côté du jeton : permet une
+// restauration optimiste de la session au démarrage si une panne réseau
+// survient pendant sa revérification auprès du serveur (voir getSession()
+// dans auth.ts) — jamais perdre un jeton valide à cause d'une simple coupure.
+let memorySessionCache: AuthSession | null | undefined;
+
+export function getCachedSession(): AuthSession | null {
+  if (memorySessionCache === undefined) {
+    memorySessionCache = null;
+    if (hasLocalStorage()) {
+      try {
+        const raw = window.localStorage.getItem(SESSION_CACHE_KEY);
+        if (raw) memorySessionCache = JSON.parse(raw) as AuthSession;
+      } catch {
+        memorySessionCache = null;
+      }
+    }
+  }
+  return memorySessionCache;
+}
+
+function setCachedSession(session: AuthSession | null): void {
+  memorySessionCache = session;
+  if (!hasLocalStorage()) return;
+  try {
+    if (session) {
+      window.localStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(session));
+    } else {
+      window.localStorage.removeItem(SESSION_CACHE_KEY);
+    }
+  } catch {
+    // Ignore storage quota/availability errors.
   }
 }
 
@@ -73,11 +110,14 @@ function noteContext(slug?: string, tableNumber?: number): void {
   }
 }
 
-// Notifie aussi les abonnés du changement de token (connexion/déconnexion
-// personnel) sans dépendre d'un prochain appel REST pour rouvrir le WebSocket
-// avec les bons droits.
-export function setTokenAndNotify(token: string | null): void {
-  setToken(token);
+// Notifie aussi les abonnés du changement de session (connexion/déconnexion
+// personnel, invalidation détectée au fil d'un appel quelconque) sans
+// dépendre d'un prochain appel REST pour rouvrir le WebSocket avec les bons
+// droits, ni pour que le reste de l'app (AuthContext) sache qu'elle doit se
+// déconnecter.
+export function setSessionAndNotify(session: AuthSession | null): void {
+  setToken(session?.token ?? null);
+  setCachedSession(session);
   contextListeners.forEach((listener) => listener());
 }
 
@@ -162,6 +202,13 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
       record.fieldErrors && typeof record.fieldErrors === 'object'
         ? (record.fieldErrors as Record<string, string>)
         : undefined;
+    // Un jeton rejeté par le serveur (expiré, invalide) ne doit jamais
+    // laisser l'interface afficher un personnel toujours connecté pendant
+    // que chaque action échoue silencieusement : on efface la session ici,
+    // au même endroit pour tous les appels, plutôt que dans chaque page.
+    if (response.status === 401) {
+      setSessionAndNotify(null);
+    }
     throw new ApiError(message, code, response.status, fieldErrors);
   }
 

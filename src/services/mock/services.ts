@@ -161,6 +161,12 @@ export function createMockServices(): ServiceRegistry {
     getDemoAccounts() {
       return DEMO_ACCOUNTS;
     },
+
+    onSessionInvalidated() {
+      // Le mode mock n'invalide jamais une session en dehors d'un appel
+      // explicite à logout()/getSession() : rien à écouter.
+      return () => {};
+    },
   };
 
   const menu: MenuService = {
@@ -493,6 +499,18 @@ export function createMockServices(): ServiceRegistry {
       if (!foundTable || !foundTable.activeSessionId) return [];
       return state.orders
         .filter((o) => o.sessionId === foundTable.activeSessionId)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    },
+
+    async getOrdersForOpenSessions(slug: string): Promise<Order[]> {
+      await simulateLatency();
+      const state = loadMockState();
+      if (state.restaurant.slug !== slug) return [];
+      const openSessionIds = new Set(
+        state.sessions.filter((s) => !s.closedAt).map((s) => s.id),
+      );
+      return state.orders
+        .filter((o) => openSessionIds.has(o.sessionId))
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     },
 

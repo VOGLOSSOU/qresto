@@ -68,18 +68,28 @@ export function StaffRoomPage() {
   const loadRoomData = useCallback(async () => {
     const seq = ++requestSeqRef.current;
     try {
-      const tables = await services.table.getTables(restaurantSlug);
-      const ordersByTable = await Promise.all(
-        tables.map((t) =>
-          t.activeSessionId
-            ? services.order.getOrdersForTable(restaurantSlug, t.tableNumber)
-            : Promise.resolve<Order[]>([]),
-        ),
-      );
+      // Un seul appel pour toutes les tables, jamais un par table occupée :
+      // avec une dizaine de tables, rafraîchir à chaque événement temps réel
+      // épuisait vite la limite de requêtes partagée par tous les appareils
+      // du restaurant.
+      const [tables, openOrders] = await Promise.all([
+        services.table.getTables(restaurantSlug),
+        services.order.getOrdersForOpenSessions(restaurantSlug),
+      ]);
       if (!isMountedRef.current || seq !== requestSeqRef.current) return;
 
-      const combined: TableWithOrders[] = tables.map((table, index) => {
-        const orders = ordersByTable[index] ?? [];
+      const ordersBySession = new Map<string, Order[]>();
+      for (const order of openOrders) {
+        const existing = ordersBySession.get(order.sessionId);
+        if (existing) {
+          existing.push(order);
+        } else {
+          ordersBySession.set(order.sessionId, [order]);
+        }
+      }
+
+      const combined: TableWithOrders[] = tables.map((table) => {
+        const orders = table.activeSessionId ? ordersBySession.get(table.activeSessionId) ?? [] : [];
         const summary = summarizeTableOrders(orders);
         return {
           table,
@@ -124,7 +134,8 @@ export function StaffRoomPage() {
         event.type === 'table.updated' ||
         event.type === 'order.created' ||
         event.type === 'order.updated' ||
-        event.type === 'payment.completed'
+        event.type === 'payment.completed' ||
+        event.type === 'connection.resynced'
       ) {
         void loadRoomData();
       }

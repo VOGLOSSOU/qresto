@@ -109,7 +109,8 @@ export function AdminRevenueSection() {
         event.type === 'payment.completed' ||
         event.type === 'table.updated' ||
         event.type === 'order.created' ||
-        event.type === 'order.updated'
+        event.type === 'order.updated' ||
+        event.type === 'connection.resynced'
       ) {
         void loadRevenueData();
       }

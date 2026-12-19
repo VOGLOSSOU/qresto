@@ -42,6 +42,12 @@ export interface AuthService {
   logout(): Promise<void>;
   getSession(): Promise<AuthSession | null>;
   getDemoAccounts(): DemoAccountHint[];
+  // Appelé quand la session en cours a été invalidée en dehors d'un appel
+  // explicite à logout() ou getSession() — ex. un jeton expiré détecté lors
+  // d'un appel quelconque, ou une déconnexion forcée côté WebSocket. Jamais
+  // appelé pour une simple perte réseau. Retourne une fonction de
+  // désabonnement.
+  onSessionInvalidated(listener: () => void): () => void;
 }
 
 export interface CreateCategoryInput {
@@ -103,11 +109,18 @@ export interface TableService {
 export interface CreateOrderInput {
   items: OrderItem[];
   kitchenNote?: string;
+  // Jeton stable réutilisé lors d'une reprise après réponse perdue : le
+  // serveur renvoie la commande déjà créée au lieu d'en créer une seconde.
+  clientRequestId?: string;
 }
 
 export interface OrderService {
   getActiveOrders(slug: string): Promise<Order[]>;
   getOrdersForTable(slug: string, tableNumber: number): Promise<Order[]>;
+  // Toutes les commandes des tables actuellement occupées, en un seul appel —
+  // à utiliser pour tout écran affichant plusieurs tables à la fois (voir
+  // StaffRoomPage), jamais un appel par table.
+  getOrdersForOpenSessions(slug: string): Promise<Order[]>;
   createOrder(slug: string, tableNumber: number, input: CreateOrderInput): Promise<Order>;
   updateOrderStatus(slug: string, orderId: string, nextStatus: OrderStatus): Promise<Order>;
   cancelOrder(slug: string, orderId: string, reason?: string): Promise<Order>;

@@ -2,6 +2,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { Badge, Button, Input } from '@/components/ui';
 import { appConfig } from '@/config/env';
 import { services } from '@/services';
+import { ApiError } from '@/services/api/client';
 import type { MobileMoneyOperator, Payment, Receipt } from '@/types/domain';
 import { formatFcfa } from '@/utils/format';
 import { isValidBeninPhone, normalizeBeninPhone } from '@/utils/validation';
@@ -18,9 +19,29 @@ export interface FeexPayPaymentProps {
   disabled?: boolean;
   useMocks?: boolean;
   onSuccess: (result: { payment: Payment; receipt: Receipt }) => void;
+  // Demande au parent de revérifier l'état réel de la table (relecture
+  // normale, pas une nouvelle tentative de paiement) — utilisé depuis l'état
+  // « vérification en cours » pour ne jamais dépendre uniquement d'un
+  // événement temps réel qui pourrait avoir été manqué.
+  onCheckStatus?: () => void;
 }
 
-type PaymentStep = 'form' | 'pending' | 'failed' | 'expired';
+type PaymentStep = 'form' | 'pending' | 'verifying' | 'failed' | 'expired';
+
+// Un résultat incertain (timeout réseau, confirmation encore en attente, ou
+// une autre tentative déjà en cours côté backend) ne doit jamais s'afficher
+// comme un échec : l'argent a peut-être bougé, et "Réessayer" se heurterait
+// de toute façon à la protection backend contre une double tentative.
+const AMBIGUOUS_ERROR_CODES = new Set([
+  'PAYMENT_PENDING_CONFIRMATION',
+  'PAYMENT_ATTEMPT_IN_PROGRESS',
+  'REQUEST_TIMEOUT',
+  'NETWORK_ERROR',
+]);
+
+function isAmbiguousOutcome(error: unknown): boolean {
+  return error instanceof ApiError && AMBIGUOUS_ERROR_CODES.has(error.code);
+}
 
 const INVALID_PHONE_ERROR =
   'Veuillez saisir un numéro béninois valide de 10 chiffres après +229 (ex. +229 01 97 12 34 56).';
@@ -33,6 +54,7 @@ export function FeexPayPayment({
   disabled = false,
   useMocks = appConfig.useMocks,
   onSuccess,
+  onCheckStatus,
 }: FeexPayPaymentProps) {
   const headingId = useId();
   const radioGroupName = useId();
@@ -80,7 +102,7 @@ export function FeexPayPayment({
           ? err.message
           : 'Une erreur est survenue lors de la validation du paiement Mobile Money.',
       );
-      setStep('failed');
+      setStep(isAmbiguousOutcome(err) ? 'verifying' : 'failed');
     } finally {
       setIsConfirming(false);
     }
@@ -297,6 +319,41 @@ export function FeexPayPayment({
                   Simuler expiration
                 </Button>
               </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {step === 'verifying' && (
+        <div role="status" aria-live="polite" className="space-y-lg py-sm">
+          <div className="flex flex-col items-center space-y-md text-center">
+            <div
+              className="flex h-14 w-14 items-center justify-center rounded-full bg-primary-surface text-primary"
+              aria-hidden="true"
+            >
+              <svg className="h-7 w-7 motion-safe:animate-spin" viewBox="0 0 24 24" fill="none">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+                <path className="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z" />
+              </svg>
+            </div>
+            <div className="space-y-xs">
+              <h4 className="text-title-large font-semibold text-text-primary">
+                Vérification du paiement en cours
+              </h4>
+              <p className="text-body-medium text-text-secondary">
+                Nous n&apos;avons pas encore de confirmation définitive, mais votre paiement est
+                peut-être déjà en cours de traitement. Ne réessayez pas tout de suite : si
+                l&apos;argent a été débité, une nouvelle tentative serait refusée. Le reçu
+                apparaîtra automatiquement dès la confirmation, même si vous rechargez la page.
+              </p>
+            </div>
+          </div>
+
+          {onCheckStatus && (
+            <div className="flex justify-center">
+              <Button type="button" variant="primary" size="md" onClick={onCheckStatus}>
+                Vérifier maintenant
+              </Button>
             </div>
           )}
         </div>

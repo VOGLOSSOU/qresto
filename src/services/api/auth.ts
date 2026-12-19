@@ -1,6 +1,14 @@
 import type { AuthSession } from '@/types/domain';
 import type { AuthService, LoginCredentials, RegisterRestaurantInput } from '@/services/types';
-import { apiRequest, getToken, setTokenAndNotify } from './client';
+import {
+  ApiError,
+  apiRequest,
+  getCachedSession,
+  getConnectionContext,
+  getToken,
+  onConnectionContextChange,
+  setSessionAndNotify,
+} from './client';
 
 export function createApiAuthService(): AuthService {
   return {
@@ -9,7 +17,7 @@ export function createApiAuthService(): AuthService {
         method: 'POST',
         body: credentials,
       });
-      setTokenAndNotify(session.token);
+      setSessionAndNotify(session);
       return session;
     },
 
@@ -18,7 +26,7 @@ export function createApiAuthService(): AuthService {
         method: 'POST',
         body: input,
       });
-      setTokenAndNotify(session.token);
+      setSessionAndNotify(session);
       return session;
     },
 
@@ -29,21 +37,42 @@ export function createApiAuthService(): AuthService {
         // Le jeton local est de toute façon oublié ci-dessous : une panne
         // réseau pendant la déconnexion ne doit jamais bloquer l'utilisateur.
       }
-      setTokenAndNotify(null);
+      setSessionAndNotify(null);
     },
 
     async getSession(): Promise<AuthSession | null> {
       const token = getToken();
       if (!token) return null;
       try {
-        return await apiRequest<AuthSession>('/auth/session');
-      } catch {
-        // Token invalide/expiré ou compte désactivé : jamais confiance dans
-        // un jeton local non revérifié auprès du serveur (même logique que
-        // le reste de l'API Juna Eats).
-        setTokenAndNotify(null);
-        return null;
+        const session = await apiRequest<AuthSession>('/auth/session');
+        setSessionAndNotify(session); // rafraîchit le cache (ex. nom modifié depuis)
+        return session;
+      } catch (error) {
+        if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+          // Jeton expiré/invalide ou compte désactivé : confirmé par le
+          // serveur, jamais confiance dans un jeton local non revérifié.
+          setSessionAndNotify(null);
+          return null;
+        }
+        // Panne réseau, timeout ou erreur serveur : impossible de revérifier
+        // maintenant, mais rien ne prouve que le jeton est invalide — on ne
+        // le jette jamais sur une simple coupure. Restauration optimiste de
+        // la dernière session connue ; le prochain appel authentifié la
+        // revalidera réellement (et forcera la déconnexion lui-même via
+        // apiRequest si elle s'avère invalide).
+        return getCachedSession();
       }
+    },
+
+    onSessionInvalidated(listener: () => void): () => void {
+      let hadToken = !!getToken();
+      return onConnectionContextChange(() => {
+        const { token } = getConnectionContext();
+        if (hadToken && !token) {
+          listener();
+        }
+        hadToken = !!token;
+      });
     },
 
     getDemoAccounts() {

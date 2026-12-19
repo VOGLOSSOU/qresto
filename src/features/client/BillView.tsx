@@ -24,6 +24,7 @@ export interface BillViewProps {
   onBackToMenu: () => void;
   onRequestCounterBill: () => void;
   onFeexPaySuccess: (result: { payment: Payment; receipt: Receipt }) => void;
+  onCheckPaymentStatus?: () => void;
 }
 
 const TIP_OPTIONS: ReadonlyArray<{ mode: TipMode; label: string }> = [
@@ -42,6 +43,7 @@ export function BillView({
   onBackToMenu,
   onRequestCounterBill,
   onFeexPaySuccess,
+  onCheckPaymentStatus,
 }: BillViewProps) {
   const tipGroupName = useId();
   const [tipSelection, setTipSelection] = useState<TipSelection>(INITIAL_TIP_SELECTION);
@@ -306,6 +308,7 @@ export function BillView({
                 totalFcfa={totalFcfa}
                 tipFcfa={tipFcfa}
                 onSuccess={onFeexPaySuccess}
+                onCheckStatus={onCheckPaymentStatus}
               />
 
               <section

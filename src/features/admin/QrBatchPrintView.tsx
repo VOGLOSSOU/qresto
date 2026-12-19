@@ -62,7 +62,7 @@ export function QrBatchPrintView() {
     void loadPrintData();
     const unsubscribe = services.realtime.subscribe((event) => {
       if (event.restaurantSlug !== restaurantSlug) return;
-      if (event.type === 'table.updated') {
+      if (event.type === 'table.updated' || event.type === 'connection.resynced') {
         void loadPrintData();
       }
     });

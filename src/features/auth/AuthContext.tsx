@@ -46,6 +46,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    // Un jeton invalidé pendant la navigation (expiration détectée par un
+    // appel quelconque, ou déconnexion forcée côté WebSocket) doit faire
+    // disparaître l'état « connecté » de toute l'app, pas seulement de
+    // l'appel qui l'a découvert — sinon le personnel reste affiché connecté
+    // alors que chaque action échoue.
+    return services.auth.onSessionInvalidated(() => {
+      setSession(null);
+    });
+  }, []);
+
   const login = useCallback(async (credentials: LoginCredentials) => {
     const nextSession = await services.auth.login(credentials);
     setSession(nextSession);

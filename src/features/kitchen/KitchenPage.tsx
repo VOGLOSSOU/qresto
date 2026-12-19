@@ -166,7 +166,7 @@ export function KitchenPage() {
           kitchenAudio.playNewOrderBeep();
         }
         void loadActiveOrders();
-      } else if (event.type === 'order.updated') {
+      } else if (event.type === 'order.updated' || event.type === 'connection.resynced') {
         void loadActiveOrders();
       }
     });

@@ -1,7 +1,12 @@
 import type { RealtimeEvent } from '@/types/domain';
 import type { RealtimeListener, RealtimeService } from '@/services/types';
 import { appConfig } from '@/config/env';
-import { getConnectionContext, onConnectionContextChange } from './client';
+import { getConnectionContext, onConnectionContextChange, setSessionAndNotify } from './client';
+
+// Code fermé explicitement par le backend quand le jeton du personnel n'est
+// plus valide (compte désactivé, jeton expiré) — voir
+// juna-backend/.../realtime/index.ts, revalidateStaffConnections().
+const SESSION_INVALID_CLOSE_CODE = 4001;
 
 const RECONNECT_DELAY_MS = 2000;
 
@@ -55,6 +60,20 @@ export function createApiRealtimeService(): RealtimeService {
     const nextSocket = new WebSocket(`${wsBaseUrl()}/qresto/ws?${params.toString()}`);
     socket = nextSocket;
 
+    nextSocket.onopen = () => {
+      // Rien ne garantit qu'un événement manqué pendant la coupure/l'ouverture
+      // précédente sera rejoué : chaque page abonnée doit recharger ses
+      // données à chaque (ré)ouverture, pas seulement attendre le prochain
+      // événement serveur (qui peut ne jamais arriver si rien d'autre ne
+      // change entre-temps).
+      notify({
+        type: 'connection.resynced',
+        restaurantSlug: slug,
+        timestamp: new Date().toISOString(),
+        payload: {},
+      });
+    };
+
     nextSocket.onmessage = (message: MessageEvent<string>) => {
       try {
         const parsed = JSON.parse(message.data) as RealtimeEvent;
@@ -66,11 +85,19 @@ export function createApiRealtimeService(): RealtimeService {
       }
     };
 
-    nextSocket.onclose = () => {
+    nextSocket.onclose = (event) => {
       if (socket !== nextSocket) return; // Une connexion plus récente a déjà pris le relais.
       socket = null;
+      if (event.code === SESSION_INVALID_CLOSE_CODE) {
+        // Compte désactivé ou jeton expiré détecté côté serveur sur une
+        // connexion déjà ouverte : le jeton local ne doit jamais rester actif
+        // en silence, toute l'app doit se déconnecter (voir AuthContext).
+        setSessionAndNotify(null);
+      }
       // Reconnexion automatique : une coupure réseau ou un redémarrage serveur
-      // ne doit jamais laisser l'app silencieusement hors temps réel.
+      // ne doit jamais laisser l'app silencieusement hors temps réel. Si le
+      // jeton vient d'être effacé ci-dessus, cette reconnexion repart sans
+      // lui (connexion publique) plutôt que de reboucler sur un jeton mort.
       reconnectTimer = setTimeout(() => {
         lastKey = ''; // Force la reconnexion même si le contexte n'a pas changé.
         connect();

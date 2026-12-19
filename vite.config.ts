@@ -16,5 +16,9 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     css: true,
     testTimeout: 15000,
+    // Les tests *.integration.test.ts exercent le vrai adaptateur API contre
+    // un vrai backend local (voir vitest.integration.config.ts) : jamais dans
+    // cette suite par défaut, qui doit rester exécutable sans backend.
+    exclude: ['**/node_modules/**', '**/*.integration.test.ts'],
   },
 });

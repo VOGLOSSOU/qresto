@@ -92,7 +92,7 @@ export function AdminStaffSection() {
     void loadStaffData();
     const unsubscribe = services.realtime.subscribe((event) => {
       if (event.restaurantSlug !== restaurantSlug) return;
-      if (event.type === 'staff.updated') {
+      if (event.type === 'staff.updated' || event.type === 'connection.resynced') {
         void loadStaffData();
       }
     });

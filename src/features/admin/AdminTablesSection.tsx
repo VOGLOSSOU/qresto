@@ -101,7 +101,8 @@ export function AdminTablesSection() {
       if (
         event.type === 'table.updated' ||
         event.type === 'order.created' ||
-        event.type === 'payment.completed'
+        event.type === 'payment.completed' ||
+        event.type === 'connection.resynced'
       ) {
         void loadTablesData();
       }

@@ -15,6 +15,10 @@ export function createApiOrderService(): OrderService {
       });
     },
 
+    async getOrdersForOpenSessions(slug: string): Promise<Order[]> {
+      return apiRequest<Order[]>(`/restaurants/${slug}/orders`, { slug });
+    },
+
     async createOrder(slug: string, tableNumber: number, input: CreateOrderInput): Promise<Order> {
       return apiRequest<Order>(`/restaurants/${slug}/tables/${tableNumber}/orders`, {
         method: 'POST',

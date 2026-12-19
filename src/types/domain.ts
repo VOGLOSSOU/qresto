@@ -129,7 +129,13 @@ export type RealtimeEventType =
   | 'order.created'
   | 'order.updated'
   | 'payment.completed'
-  | 'staff.updated';
+  | 'staff.updated'
+  // Synthétique, généré côté client après une (ré)ouverture de connexion
+  // temps réel : tout ce qui a pu changer pendant une coupure n'arrive
+  // jamais sous forme d'événement rejoué, donc chaque page abonnée doit
+  // recharger ses données par ce signal plutôt que d'attendre le prochain
+  // événement serveur.
+  | 'connection.resynced';
 
 export interface RealtimeEvent {
   type: RealtimeEventType;
