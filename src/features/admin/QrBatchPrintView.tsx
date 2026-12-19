@@ -9,13 +9,15 @@ import {
   useRegisterRetry,
 } from '@/components/ui';
 import { appConfig } from '@/config/env';
+import { useAuth } from '@/features/auth/AuthContext';
 import { services } from '@/services';
 import type { Restaurant, RestaurantTable } from '@/types/domain';
 import { buildTableQrPath, buildTableQrUrl } from '@/utils/qrCode';
 import { TableQrCode } from './TableQrCode';
 
 export function QrBatchPrintView() {
-  const restaurantSlug = appConfig.defaultRestaurantSlug;
+  const { session } = useAuth();
+  const restaurantSlug = session?.restaurantSlug ?? appConfig.defaultRestaurantSlug;
   const { reportServiceError, clearServiceError } = useNetworkStatus();
 
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);

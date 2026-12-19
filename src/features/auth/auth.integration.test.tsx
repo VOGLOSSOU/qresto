@@ -12,12 +12,13 @@ describe('Staff authentication and role-based access control', () => {
     resetMockStorage();
   });
 
-  it('redirects unauthenticated visitors from / to /login without "Session expirée"', async () => {
+  it('shows the public landing page at / for unauthenticated visitors, not the login form', async () => {
     renderApp({ initialRoute: '/' });
 
     expect(
-      await screen.findByRole('heading', { name: /connexion personnel/i }),
+      await screen.findByRole('heading', { name: /commande à table/i }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /connexion personnel/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/session expirée/i)).not.toBeInTheDocument();
   });
 

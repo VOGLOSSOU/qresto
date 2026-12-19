@@ -8,6 +8,7 @@ import {
   useRegisterRetry,
 } from '@/components/ui';
 import { appConfig } from '@/config/env';
+import { useAuth } from '@/features/auth/AuthContext';
 import { services } from '@/services';
 import type { Order, Payment, Restaurant, RestaurantTable } from '@/types/domain';
 import { formatFcfa, formatTime } from '@/utils/format';
@@ -37,7 +38,8 @@ function RevenueAdminSkeleton() {
 }
 
 export function AdminRevenueSection() {
-  const restaurantSlug = appConfig.defaultRestaurantSlug;
+  const { session } = useAuth();
+  const restaurantSlug = session?.restaurantSlug ?? appConfig.defaultRestaurantSlug;
   const tableCaptionId = useId();
   const { reportServiceError, clearServiceError } = useNetworkStatus();
 

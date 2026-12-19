@@ -22,6 +22,13 @@ export interface LoginCredentials {
   password: string;
 }
 
+export interface RegisterRestaurantInput {
+  restaurantName: string;
+  adminName: string;
+  email: string;
+  password: string;
+}
+
 export interface DemoAccountHint {
   label: string;
   role: StaffRole;
@@ -31,6 +38,7 @@ export interface DemoAccountHint {
 
 export interface AuthService {
   login(credentials: LoginCredentials): Promise<AuthSession>;
+  register(input: RegisterRestaurantInput): Promise<AuthSession>;
   logout(): Promise<void>;
   getSession(): Promise<AuthSession | null>;
   getDemoAccounts(): DemoAccountHint[];

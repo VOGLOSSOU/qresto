@@ -5,9 +5,11 @@ import { appConfig } from '@/config/env';
 import { AdminPage } from '@/features/admin/AdminPage';
 import { AuthProvider } from '@/features/auth/AuthContext';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { RegisterPage } from '@/features/auth/RegisterPage';
 import { RequireRole, RootRedirect } from '@/features/auth/RouteGuards';
 import { ClientMenuPage } from '@/features/client/ClientMenuPage';
 import { KitchenPage } from '@/features/kitchen/KitchenPage';
+import { LandingPage } from '@/features/marketing/LandingPage';
 import { StaffRoomPage } from '@/features/staff/StaffRoomPage';
 
 function TableAliasRedirect() {
@@ -33,8 +35,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<RootRedirect />} />
+      <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/inscription" element={<RegisterPage />} />
 
       {/* Espace Client public */}
       <Route path="/table/:tableNumber" element={<TableAliasRedirect />} />

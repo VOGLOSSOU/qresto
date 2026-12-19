@@ -60,3 +60,52 @@ export function validateLoginForm(email: string, password: string): LoginFormErr
 
   return errors;
 }
+
+export interface RegisterFormErrors {
+  restaurantName?: string;
+  adminName?: string;
+  email?: string;
+  password?: string;
+  confirmPassword?: string;
+}
+
+export function validateRegisterForm(input: {
+  restaurantName: string;
+  adminName: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+}): RegisterFormErrors {
+  const errors: RegisterFormErrors = {};
+
+  if (!input.restaurantName.trim()) {
+    errors.restaurantName = 'Veuillez saisir le nom de votre restaurant.';
+  } else if (input.restaurantName.trim().length < 2) {
+    errors.restaurantName = 'Minimum 2 caractères.';
+  }
+
+  if (!input.adminName.trim()) {
+    errors.adminName = 'Veuillez saisir votre nom.';
+  } else if (input.adminName.trim().length < 2) {
+    errors.adminName = 'Minimum 2 caractères.';
+  }
+
+  const trimmedEmail = input.email.trim();
+  if (!trimmedEmail) {
+    errors.email = 'Veuillez saisir votre adresse email.';
+  } else if (!isValidEmail(trimmedEmail)) {
+    errors.email = 'Veuillez saisir une adresse email valide.';
+  }
+
+  if (!input.password) {
+    errors.password = 'Veuillez choisir un mot de passe.';
+  } else if (input.password.length < 6) {
+    errors.password = 'Minimum 6 caractères.';
+  }
+
+  if (input.confirmPassword !== input.password) {
+    errors.confirmPassword = 'Les mots de passe ne correspondent pas.';
+  }
+
+  return errors;
+}

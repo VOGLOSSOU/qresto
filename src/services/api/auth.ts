@@ -1,5 +1,5 @@
 import type { AuthSession } from '@/types/domain';
-import type { AuthService, LoginCredentials } from '@/services/types';
+import type { AuthService, LoginCredentials, RegisterRestaurantInput } from '@/services/types';
 import { apiRequest, getToken, setTokenAndNotify } from './client';
 
 export function createApiAuthService(): AuthService {
@@ -8,6 +8,15 @@ export function createApiAuthService(): AuthService {
       const session = await apiRequest<AuthSession>('/auth/login', {
         method: 'POST',
         body: credentials,
+      });
+      setTokenAndNotify(session.token);
+      return session;
+    },
+
+    async register(input: RegisterRestaurantInput): Promise<AuthSession> {
+      const session = await apiRequest<AuthSession>('/auth/register', {
+        method: 'POST',
+        body: input,
       });
       setTokenAndNotify(session.token);
       return session;

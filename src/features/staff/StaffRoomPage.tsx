@@ -9,6 +9,7 @@ import {
   useToast,
 } from '@/components/ui';
 import { appConfig } from '@/config/env';
+import { useAuth } from '@/features/auth/AuthContext';
 import {
   isPriorityTable,
   summarizeTableOrders,
@@ -43,7 +44,8 @@ const FILTER_OPTIONS: ReadonlyArray<{ id: RoomFilter; label: string }> = [
 ];
 
 export function StaffRoomPage() {
-  const restaurantSlug = appConfig.defaultRestaurantSlug;
+  const { session } = useAuth();
+  const restaurantSlug = session?.restaurantSlug ?? appConfig.defaultRestaurantSlug;
   const { showToast } = useToast();
   const { reportServiceError, clearServiceError } = useNetworkStatus();
 

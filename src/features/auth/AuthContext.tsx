@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { services } from '@/services';
-import type { LoginCredentials } from '@/services/types';
+import type { LoginCredentials, RegisterRestaurantInput } from '@/services/types';
 import type { AuthSession, StaffAccount } from '@/types/domain';
 
 interface AuthContextValue {
@@ -16,6 +16,7 @@ interface AuthContextValue {
   user: StaffAccount | null;
   isLoading: boolean;
   login: (credentials: LoginCredentials) => Promise<AuthSession>;
+  register: (input: RegisterRestaurantInput) => Promise<AuthSession>;
   logout: () => Promise<void>;
 }
 
@@ -51,6 +52,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return nextSession;
   }, []);
 
+  const register = useCallback(async (input: RegisterRestaurantInput) => {
+    const nextSession = await services.auth.register(input);
+    setSession(nextSession);
+    return nextSession;
+  }, []);
+
   const logout = useCallback(async () => {
     await services.auth.logout();
     setSession(null);
@@ -62,9 +69,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: session?.user ?? null,
       isLoading,
       login,
+      register,
       logout,
     }),
-    [session, isLoading, login, logout],
+    [session, isLoading, login, register, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

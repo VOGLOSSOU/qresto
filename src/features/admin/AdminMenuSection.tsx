@@ -9,6 +9,7 @@ import {
   useToast,
 } from '@/components/ui';
 import { appConfig } from '@/config/env';
+import { useAuth } from '@/features/auth/AuthContext';
 import { services } from '@/services';
 import type { Category, Dish } from '@/types/domain';
 import { formatFcfa } from '@/utils/format';
@@ -36,7 +37,8 @@ function MenuAdminSkeleton() {
 }
 
 export function AdminMenuSection() {
-  const restaurantSlug = appConfig.defaultRestaurantSlug;
+  const { session } = useAuth();
+  const restaurantSlug = session?.restaurantSlug ?? appConfig.defaultRestaurantSlug;
   const { showToast } = useToast();
   const { reportServiceError, clearServiceError } = useNetworkStatus();
 

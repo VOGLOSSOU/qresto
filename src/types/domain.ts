@@ -120,6 +120,7 @@ export interface StaffAccount {
 export interface AuthSession {
   user: StaffAccount;
   token: string;
+  restaurantSlug: string;
 }
 
 export type RealtimeEventType =

@@ -11,6 +11,7 @@ import {
 } from '@/components/ui';
 import { appConfig } from '@/config/env';
 import { getTableStatusMeta } from '@/domain/stateMachine';
+import { useAuth } from '@/features/auth/AuthContext';
 import { services } from '@/services';
 import type { Restaurant, RestaurantTable } from '@/types/domain';
 import {
@@ -43,7 +44,8 @@ function TablesAdminSkeleton() {
 }
 
 export function AdminTablesSection() {
-  const restaurantSlug = appConfig.defaultRestaurantSlug;
+  const { session } = useAuth();
+  const restaurantSlug = session?.restaurantSlug ?? appConfig.defaultRestaurantSlug;
   const { showToast } = useToast();
   const { reportServiceError, clearServiceError } = useNetworkStatus();
 

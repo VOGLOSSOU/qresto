@@ -25,6 +25,7 @@ import type {
   OrderService,
   PaymentService,
   RealtimeService,
+  RegisterRestaurantInput,
   ServiceRegistry,
   StaffService,
   TableService,
@@ -94,6 +95,41 @@ export function createMockServices(): ServiceRegistry {
       const session: AuthSession = {
         user: toPublicStaff(match),
         token: `mock-token-${match.id}-${Date.now()}`,
+        restaurantSlug: state.restaurant.slug,
+      };
+      saveMockAuthSession(session);
+      return session;
+    },
+
+    // Le mode mock ne simule qu'un seul restaurant : l'inscription y crée un
+    // nouveau compte admin pour ce même restaurant de démonstration (utile
+    // pour prévisualiser l'écran d'inscription, pas pour tester le
+    // multi-restaurant réel — ça, c'est le rôle de l'adaptateur API).
+    async register(input: RegisterRestaurantInput): Promise<AuthSession> {
+      await simulateLatency();
+      const state = loadMockState();
+      const normalizedEmail = input.email.trim().toLowerCase();
+      if (state.staff.some((member) => member.email.toLowerCase() === normalizedEmail)) {
+        throw new Error('Un compte existe déjà avec cet email.');
+      }
+
+      const record: MockStaffRecord = {
+        id: createId('staff'),
+        restaurantId: state.restaurant.id,
+        name: input.adminName,
+        email: input.email,
+        role: 'admin',
+        active: true,
+        createdAt: new Date().toISOString(),
+        password: input.password,
+      };
+      state.staff.push(record);
+      saveMockState(state);
+
+      const session: AuthSession = {
+        user: toPublicStaff(record),
+        token: `mock-token-${record.id}-${Date.now()}`,
+        restaurantSlug: state.restaurant.slug,
       };
       saveMockAuthSession(session);
       return session;
@@ -118,6 +154,7 @@ export function createMockServices(): ServiceRegistry {
       return {
         ...session,
         user: toPublicStaff(current),
+        restaurantSlug: state.restaurant.slug,
       };
     },
 
