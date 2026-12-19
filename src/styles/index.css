@@ -203,6 +203,73 @@
   }
 }
 
+/* Landing page : apparition au défilement + mouvements ambiants */
+.ld-reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.ld-reveal.ld-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@keyframes ld-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes ld-glow {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes ld-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ld-float {
+    animation: ld-float 5s ease-in-out infinite;
+  }
+
+  .ld-glow {
+    animation: ld-glow 4.5s ease-in-out infinite;
+  }
+
+  .ld-marquee-track {
+    animation: ld-marquee 24s linear infinite;
+  }
+
+  .ld-marquee-track:hover {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-reveal {
+    transition: none;
+  }
+}
+
 @media (forced-colors: active) {
   :focus-visible {
     outline: 2px solid CanvasText !important;

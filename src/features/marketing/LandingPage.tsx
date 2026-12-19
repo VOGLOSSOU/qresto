@@ -11,6 +11,8 @@ import {
   PayScreen,
   ScanScreen,
 } from './illustrations';
+import { Marquee } from './Marquee';
+import { Reveal } from './Reveal';
 
 const STEPS = [
   {
@@ -86,8 +88,8 @@ export function LandingPage() {
 
   return (
     <MarketingShell>
-      <section className="mx-auto grid max-w-content grid-cols-1 items-center gap-xl px-lg py-xxxl lg:grid-cols-2 lg:gap-xxxl">
-        <div className="text-center lg:text-left">
+      <section className="mx-auto grid w-full max-w-content grid-cols-1 items-center gap-xl px-lg py-xxxl lg:grid-cols-2 lg:gap-xxxl">
+        <Reveal className="text-center lg:text-left">
           <span className="inline-block rounded-full bg-primary-surface px-lg py-xs text-label-large text-primary">
             Fait pour les restaurants, maquis et bars du Bénin
           </span>
@@ -109,17 +111,26 @@ export function LandingPage() {
           <p className="mt-md text-body-small text-text-secondary">
             Gratuit à l&apos;inscription. Aucune carte bancaire requise.
           </p>
-        </div>
-        <HeroIllustration className="mx-auto w-full max-w-[440px]" />
+        </Reveal>
+        <Reveal delayMs={150} className="relative mx-auto w-full max-w-[440px]">
+          <div className="ld-glow absolute inset-6 -z-10 rounded-full bg-primary-surface blur-2xl" />
+          <HeroIllustration className="ld-float w-full" />
+        </Reveal>
       </section>
 
-      <section className="border-y border-divider bg-surface py-xxxl">
+      <div className="border-y border-divider bg-surface py-lg">
+        <Marquee />
+      </div>
+
+      <section className="bg-surface py-xxxl">
         <div className="mx-auto max-w-content px-lg">
-          <h2 className="text-center text-headline-large text-text-primary">Comment ça marche</h2>
+          <Reveal className="text-center">
+            <h2 className="text-headline-large text-text-primary">Comment ça marche</h2>
+          </Reveal>
           <div className="mt-xl grid grid-cols-1 gap-xl sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((step, index) => (
-              <div key={step.title} className="flex flex-col items-center text-center">
-                <div className="relative w-full max-w-[220px]">
+              <Reveal key={step.title} delayMs={index * 120} className="flex flex-col items-center text-center">
+                <div className="relative w-full max-w-[220px] transition-transform duration-300 hover:-translate-y-1">
                   {step.illustration}
                   <span className="absolute -left-2 -top-2 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-title-medium font-bold text-text-on-primary shadow-sm">
                     {index + 1}
@@ -127,33 +138,39 @@ export function LandingPage() {
                 </div>
                 <h3 className="mt-sm text-title-large text-text-primary">{step.title}</h3>
                 <p className="mt-xs text-body-medium text-text-secondary">{step.description}</p>
-              </div>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
       <section className="mx-auto max-w-content px-lg py-xxxl">
-        <h2 className="text-center text-headline-large text-text-primary">
-          Tout ce qu&apos;il faut pour servir plus vite
-        </h2>
+        <Reveal className="text-center">
+          <h2 className="text-headline-large text-text-primary">
+            Tout ce qu&apos;il faut pour servir plus vite
+          </h2>
+        </Reveal>
         <div className="mt-xl grid grid-cols-1 gap-lg sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((feature) => (
-            <div key={feature.title} className="rounded-lg border border-border bg-surface p-lg shadow-sm">
-              <div className="flex items-start gap-sm">
-                <CheckIcon />
-                <div>
-                  <h3 className="text-title-medium text-text-primary">{feature.title}</h3>
-                  <p className="mt-xs text-body-medium text-text-secondary">{feature.description}</p>
+          {FEATURES.map((feature, index) => (
+            <Reveal key={feature.title} delayMs={(index % 3) * 100}>
+              <div className="h-full rounded-lg border border-border bg-surface p-lg shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
+                <div className="flex items-start gap-sm">
+                  <CheckIcon />
+                  <div>
+                    <h3 className="text-title-medium text-text-primary">{feature.title}</h3>
+                    <p className="mt-xs text-body-medium text-text-secondary">{feature.description}</p>
+                  </div>
                 </div>
               </div>
-            </div>
+            </Reveal>
           ))}
         </div>
       </section>
 
-      <section className="bg-primary py-xxxl">
-        <div className="mx-auto max-w-content px-lg text-center">
+      <section className="relative overflow-hidden bg-primary py-xxxl">
+        <div className="ld-float absolute -left-16 -top-16 h-56 w-56 rounded-full bg-white/5" />
+        <div className="ld-float absolute -bottom-20 -right-10 h-72 w-72 rounded-full bg-white/5" style={{ animationDelay: '1.5s' }} />
+        <Reveal className="relative mx-auto max-w-content px-lg text-center">
           <h2 className="text-headline-large text-text-on-primary">
             Prêt à moderniser le service de votre restaurant ?
           </h2>
@@ -166,7 +183,7 @@ export function LandingPage() {
               S&apos;inscrire gratuitement
             </LinkButton>
           </div>
-        </div>
+        </Reveal>
       </section>
     </MarketingShell>
   );
