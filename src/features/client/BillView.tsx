@@ -19,6 +19,7 @@ export interface BillViewProps {
   slug: string;
   tableNumber: number;
   tableStatus: TableStatus;
+  sessionId?: string;
   orders: Order[];
   isRequestingBill: boolean;
   onBackToMenu: () => void;
@@ -38,6 +39,7 @@ export function BillView({
   slug,
   tableNumber,
   tableStatus,
+  sessionId,
   orders,
   isRequestingBill,
   onBackToMenu,
@@ -303,6 +305,7 @@ export function BillView({
               </section>
 
               <FeexPayPayment
+                sessionId={sessionId}
                 slug={slug}
                 tableNumber={tableNumber}
                 totalFcfa={totalFcfa}

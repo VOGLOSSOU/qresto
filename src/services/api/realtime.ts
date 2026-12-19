@@ -1,7 +1,7 @@
 import type { RealtimeEvent } from '@/types/domain';
 import type { RealtimeListener, RealtimeService } from '@/services/types';
 import { appConfig } from '@/config/env';
-import { getConnectionContext, onConnectionContextChange, setSessionAndNotify } from './client';
+import { getCachedSession, getConnectionContext, onConnectionContextChange, setSessionAndNotify } from './client';
 
 // Code fermé explicitement par le backend quand le jeton du personnel n'est
 // plus valide (compte désactivé, jeton expiré) — voir
@@ -34,7 +34,10 @@ export function createApiRealtimeService(): RealtimeService {
   };
 
   const connect = () => {
-    const { slug, tableNumber, token } = getConnectionContext();
+    const { slug, tableNumber: publicTableNumber, token } = getConnectionContext();
+    // Le personnel suit tout son restaurant : les lectures de tables ne
+    // doivent pas rouvrir sa connexion et déclencher une boucle de rechargements.
+    const tableNumber = token && getCachedSession()?.restaurantSlug === slug ? null : publicTableNumber;
     if (!slug) return; // Rien à ouvrir tant qu'aucune page n'a encore chargé de données pour un restaurant.
 
     const key = `${slug}|${tableNumber ?? ''}|${token ?? ''}`;

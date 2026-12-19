@@ -1,4 +1,5 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { readSession, rememberSession, forgetPayment } from './paymentStorage';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Badge, Button, Input } from '@/components/ui';
 import { appConfig } from '@/config/env';
 import { services } from '@/services';
@@ -14,6 +15,7 @@ import {
 export interface FeexPayPaymentProps {
   slug: string;
   tableNumber: number;
+  sessionId?: string;
   totalFcfa: number;
   tipFcfa: number;
   disabled?: boolean;
@@ -37,10 +39,12 @@ const AMBIGUOUS_ERROR_CODES = new Set([
   'PAYMENT_ATTEMPT_IN_PROGRESS',
   'REQUEST_TIMEOUT',
   'NETWORK_ERROR',
+  'FEEXPAY_ERROR',
+  'INTERNAL_SERVER_ERROR',
 ]);
 
 function isAmbiguousOutcome(error: unknown): boolean {
-  return error instanceof ApiError && AMBIGUOUS_ERROR_CODES.has(error.code);
+  return error instanceof ApiError && (AMBIGUOUS_ERROR_CODES.has(error.code) || error.status === 0 || error.status >= 500);
 }
 
 const INVALID_PHONE_ERROR =
@@ -49,6 +53,7 @@ const INVALID_PHONE_ERROR =
 export function FeexPayPayment({
   slug,
   tableNumber,
+  sessionId,
   totalFcfa,
   tipFcfa,
   disabled = false,
@@ -66,7 +71,54 @@ export function FeexPayPayment({
   const [normalizedPhone, setNormalizedPhone] = useState('');
   const [phoneError, setPhoneError] = useState<string | undefined>(undefined);
   const [isConfirming, setIsConfirming] = useState(false);
+  const [isChecking, setIsChecking] = useState(false);
+  const checkingRef = useRef(false);
+  const generation = useRef(0);
   const [serviceError, setServiceError] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    generation.current += 1;
+    setStep(!useMocks && readSession('payment', slug, tableNumber) ? 'verifying' : 'form');
+    return () => { generation.current += 1; };
+  }, [slug, tableNumber, useMocks]);
+
+  const checkPayment = useCallback(async () => {
+    const target = readSession('payment', slug, tableNumber) ?? sessionId;
+    if (useMocks || !target) { onCheckStatus?.(); return; }
+    if (checkingRef.current) return;
+    const requestGeneration = generation.current;
+    checkingRef.current = true;
+    setIsChecking(true);
+    try {
+      const result = await services.payment.getSessionPaymentStatus(slug, target);
+      if (requestGeneration !== generation.current) return;
+      if (result.status === 'SUCCESS' && result.payment && result.receipt) {
+        forgetPayment(slug, tableNumber);
+        onSuccess({ payment: result.payment, receipt: result.receipt });
+      } else if (result.status === 'FAILED' || result.status === 'NONE') {
+        forgetPayment(slug, tableNumber);
+        setServiceError(result.status === 'FAILED' ? 'Le paiement a été refusé. Vous pouvez réessayer.' : undefined);
+        setStep(result.status === 'FAILED' ? 'failed' : 'form');
+      } else {
+        setStep('verifying');
+        setServiceError(result.status === 'REVIEW' ? 'Ce paiement nécessite une vérification par le personnel. Ne lancez pas un autre règlement.' : undefined);
+      }
+    } catch (error) {
+      if (requestGeneration === generation.current) {
+        setStep('verifying');
+        setServiceError(error instanceof Error ? error.message : 'Vérification indisponible. Réessayez la vérification.');
+      }
+    } finally {
+      checkingRef.current = false;
+      if (requestGeneration === generation.current) setIsChecking(false);
+    }
+  }, [slug, tableNumber, sessionId, useMocks, onCheckStatus, onSuccess]);
+
+  useEffect(() => {
+    if (step !== 'verifying' || useMocks) return;
+    const timer = window.setTimeout(() => { void checkPayment(); }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [step, useMocks, checkPayment, isChecking]);
 
   const handlePhoneChange = (value: string) => {
     setPhoneInput(value);
@@ -89,14 +141,21 @@ export function FeexPayPayment({
     setIsConfirming(true);
     setServiceError(undefined);
 
+    const requestGeneration = generation.current;
     try {
+      if (!useMocks && sessionId) rememberSession('payment', slug, tableNumber, sessionId);
       const result = await services.payment.payWithFeexPay(slug, tableNumber, {
+        sessionId,
         operator,
         phoneNumber: phoneToCharge,
         tipFcfa,
       });
+      if (requestGeneration !== generation.current) return;
+      forgetPayment(slug, tableNumber);
       onSuccess(result);
     } catch (err) {
+      if (requestGeneration !== generation.current) return;
+      if (!isAmbiguousOutcome(err)) forgetPayment(slug, tableNumber);
       setServiceError(
         err instanceof Error
           ? err.message
@@ -104,7 +163,7 @@ export function FeexPayPayment({
       );
       setStep(isAmbiguousOutcome(err) ? 'verifying' : 'failed');
     } finally {
-      setIsConfirming(false);
+      if (requestGeneration === generation.current) setIsConfirming(false);
     }
   };
 
@@ -349,9 +408,10 @@ export function FeexPayPayment({
             </div>
           </div>
 
-          {onCheckStatus && (
+          {serviceError && <p className="text-body-small text-text-secondary">{serviceError}</p>}
+          {(onCheckStatus || sessionId) && (
             <div className="flex justify-center">
-              <Button type="button" variant="primary" size="md" onClick={onCheckStatus}>
+              <Button type="button" variant="primary" size="md" isLoading={isChecking} onClick={() => void checkPayment()}>
                 Vérifier maintenant
               </Button>
             </div>

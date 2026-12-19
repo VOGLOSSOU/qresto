@@ -42,6 +42,7 @@ describe('idempotence des commandes (adaptateur réel + backend réel)', () => {
     expect(second.id).toBe(first.id);
     const active = await services.order.getActiveOrders(session.restaurantSlug);
     expect(active.filter((o) => o.id === first.id)).toHaveLength(1);
+    expect((await services.payment.getSessionPaymentStatus(session.restaurantSlug, first.sessionId)).status).toBe('NONE');
   }, 20000);
 });
 
@@ -68,6 +69,9 @@ describe('tableau de bord salle : un seul appel pour toutes les tables (adaptate
     // apparaître dans l'appel groupé une fois la session close.
     await services.payment.markPaidAtCounter(session.restaurantSlug, 2, { method: 'cash' });
     await services.table.releaseTable(session.restaurantSlug, 2);
+    const recovered = await services.payment.getSessionPaymentStatus(session.restaurantSlug, orderTable2.sessionId);
+    expect(recovered.status).toBe('SUCCESS');
+    expect(recovered.receipt?.totalFcfa).toBe(1000);
 
     const openOrders = await services.order.getOrdersForOpenSessions(session.restaurantSlug);
     expect(openOrders.some((o) => o.id === orderTable1.id)).toBe(true);

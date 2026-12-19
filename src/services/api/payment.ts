@@ -4,6 +4,9 @@ import { apiRequest, isNotFound } from './client';
 
 export function createApiPaymentService(): PaymentService {
   return {
+    async getSessionPaymentStatus(slug, sessionId) {
+      return apiRequest<import('@/services/types').SessionPaymentStatus>(`/restaurants/${slug}/sessions/${sessionId}/payment-status`, { slug });
+    },
     async payWithFeexPay(slug: string, tableNumber: number, input: FeexPayPaymentInput) {
       return apiRequest<{ payment: Payment; receipt: Receipt }>(
         `/restaurants/${slug}/tables/${tableNumber}/payments/feexpay`,

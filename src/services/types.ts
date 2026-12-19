@@ -127,6 +127,7 @@ export interface OrderService {
 }
 
 export interface FeexPayPaymentInput {
+  sessionId?: string;
   operator: MobileMoneyOperator;
   phoneNumber: string;
   tipFcfa: number;
@@ -137,7 +138,15 @@ export interface CashPaymentInput {
   tipFcfa?: number;
 }
 
+export interface SessionPaymentStatus {
+  sessionId: string;
+  status: 'NONE' | 'PENDING' | 'FAILED' | 'SUCCESS' | 'REVIEW';
+  payment?: Payment;
+  receipt?: Receipt;
+}
+
 export interface PaymentService {
+  getSessionPaymentStatus(slug: string, sessionId: string): Promise<SessionPaymentStatus>;
   payWithFeexPay(
     slug: string,
     tableNumber: number,

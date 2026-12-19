@@ -1,3 +1,5 @@
+import { orderSubmissionId, clearOrderSubmission } from './submissionStorage';
+import { readSession, rememberSession, forgetPayment, forgetObservedSession } from './paymentStorage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -124,7 +126,7 @@ export function ClientMenuPage() {
 
   // Reload persisted cart & receipt whenever the target (slug, tableNumber) changes
   useEffect(() => {
-    lastObservedSessionIdRef.current = null;
+    lastObservedSessionIdRef.current = parsedTableNumber === null ? null : readSession('observed', slug, parsedTableNumber);
     if (parsedTableNumber === null) {
       setCart(createEmptyCart());
       setPersistedReceipt(null);
@@ -142,6 +144,8 @@ export function ClientMenuPage() {
     (receipt: Receipt) => {
       lastObservedSessionIdRef.current = null;
       if (parsedTableNumber !== null) {
+        forgetPayment(slug, parsedTableNumber);
+        forgetObservedSession(slug, parsedTableNumber);
         saveReceipt(slug, parsedTableNumber, receipt);
       }
       setPersistedReceipt(receipt);
@@ -194,11 +198,22 @@ export function ClientMenuPage() {
         setErrorKind(null);
         clearServiceError();
 
+        const pendingPaymentSession = readSession('payment', slug, parsedTableNumber)
+          ?? ((foundTable.status === 'paid' || !foundTable.activeSessionId) ? readSession('observed', slug, parsedTableNumber) : null);
+        if (pendingPaymentSession) {
+          const result = await services.payment.getSessionPaymentStatus(slug, pendingPaymentSession);
+          if (result.status === 'SUCCESS' && result.receipt) {
+            revealReceipt(result.receipt);
+            return;
+          }
+        }
+
         if (
           (foundTable.status === 'occupied' || foundTable.status === 'bill_requested') &&
           foundTable.activeSessionId
         ) {
           lastObservedSessionIdRef.current = foundTable.activeSessionId;
+          rememberSession('observed', slug, parsedTableNumber, foundTable.activeSessionId);
         } else if (
           foundTable.status === 'paid' &&
           foundTable.activeSessionId &&
@@ -386,33 +401,20 @@ export function ClientMenuPage() {
 
   const submitOrderRef = useRef<() => Promise<void>>(async () => undefined);
 
-  // Si la réponse d'un envoi se perd (coupure réseau), le panier reste rempli
-  // et l'utilisateur peut renvoyer — sans ce jeton, le serveur créerait une
-  // seconde tournée identique. On ne régénère un nouveau jeton que si le
-  // contenu réellement envoyé change, jamais à chaque nouvelle tentative.
-  const pendingOrderSubmissionRef = useRef<{ key: string; signature: string } | null>(null);
-
   const handleSubmitOrder = useCallback(async () => {
     if (parsedTableNumber === null || hydratedCartItems.length === 0 || isSubmittingOrder) return;
-
-    const signature = JSON.stringify({
-      items: hydratedCartItems.map((item) => [item.dishId, item.quantity]),
-      kitchenNote: cart.kitchenNote.trim(),
-    });
-    const pending = pendingOrderSubmissionRef.current;
-    const clientRequestId =
-      pending && pending.signature === signature ? pending.key : crypto.randomUUID();
-    pendingOrderSubmissionRef.current = { key: clientRequestId, signature };
-
+    let clientRequestId: string | undefined;
     setIsSubmittingOrder(true);
     try {
+      clientRequestId = orderSubmissionId(slug, parsedTableNumber, hydratedCartItems, cart.kitchenNote);
       const created = await services.order.createOrder(slug, parsedTableNumber, {
         items: hydratedCartItems,
         kitchenNote: cart.kitchenNote.trim() || undefined,
         clientRequestId,
       });
-      pendingOrderSubmissionRef.current = null;
+      clearOrderSubmission(slug, parsedTableNumber, clientRequestId);
       lastObservedSessionIdRef.current = created.sessionId;
+      rememberSession('observed', slug, parsedTableNumber, created.sessionId);
       clearCart(slug, parsedTableNumber);
       clearReceipt(slug, parsedTableNumber);
       setPersistedReceipt(null);
@@ -614,6 +616,7 @@ export function ClientMenuPage() {
           <BillView
             slug={slug}
             tableNumber={parsedTableNumber}
+            sessionId={table.activeSessionId ?? undefined}
             tableStatus={table.status}
             orders={orders}
             isRequestingBill={isRequestingBill}

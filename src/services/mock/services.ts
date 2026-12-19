@@ -718,6 +718,13 @@ export function createMockServices(): ServiceRegistry {
   };
 
   const payment: PaymentService = {
+    async getSessionPaymentStatus(slug, sessionId) {
+      const state = loadMockState();
+      if (state.restaurant.slug !== slug) throw new Error('Restaurant introuvable.');
+      const paid = state.payments.find(p => p.sessionId === sessionId);
+      if (paid) return { sessionId, status: 'SUCCESS', payment: paid, receipt: await payment.getReceiptForSession(slug, sessionId) ?? undefined };
+      return { sessionId, status: 'NONE' };
+    },
     async payWithFeexPay(
       slug: string,
       tableNumber: number,

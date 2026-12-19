@@ -64,16 +64,10 @@ export function AdminRevenueSection() {
         services.table.getTables(restaurantSlug),
       ]);
 
-      const unpaidTables = loadedTables.filter(isOpenUnpaidTable);
-      const unpaidOrdersEntries = await Promise.all(
-        unpaidTables.map(async (t) => {
-          const tableOrders = await services.order.getOrdersForTable(
-            restaurantSlug,
-            t.tableNumber,
-          );
-          return [t.tableNumber, tableOrders] as const;
-        }),
-      );
+      const openOrders = await services.order.getOrdersForOpenSessions(restaurantSlug);
+      const unpaidOrdersEntries = loadedTables.filter(isOpenUnpaidTable).map(t => [
+        t.tableNumber, openOrders.filter(order => order.sessionId === t.activeSessionId),
+      ] as const);
 
       if (!isMountedRef.current || seq !== requestSeqRef.current) return;
 
