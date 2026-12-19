@@ -2,6 +2,7 @@ export interface AppEnvConfig {
   useMocks: boolean;
   defaultRestaurantSlug: string;
   mockLatencyMs: number;
+  apiBaseUrl: string;
 }
 
 function parseBoolean(value: unknown, fallback: boolean): boolean {
@@ -28,4 +29,7 @@ export const appConfig: AppEnvConfig = {
     (import.meta.env.VITE_DEFAULT_RESTAURANT_SLUG as string | undefined)?.trim() ||
     'chez-awa',
   mockLatencyMs: parseNonNegativeInt(import.meta.env.VITE_MOCK_LATENCY_MS, 150),
+  apiBaseUrl:
+    ((import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() ||
+      'http://localhost:5000/api/v1').replace(/\/+$/, ''),
 };

@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "preview": "vite preview",
+    "start": "serve -s dist -l tcp://0.0.0.0:${PORT:-3000}",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -15,7 +16,8 @@
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-router-dom": "^7.1.5"
+    "react-router-dom": "^7.1.5",
+    "serve": "^14.2.8"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.6.3",
