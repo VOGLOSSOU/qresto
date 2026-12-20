@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { AuthIntro } from '@/features/auth/AuthIntro';
+import { ProductFooter } from './ProductFooter';
 import { Link } from 'react-router-dom';
 import { JunaLogo, LinkButton } from '@/components/ui';
 
@@ -7,12 +9,13 @@ interface MarketingShellProps {
   /** Masque les boutons "Se connecter" / "S'inscrire" déjà présents ailleurs sur la page (ex. le formulaire lui-même). */
   nav?: 'both' | 'login-only' | 'register-only' | 'none';
   contentClassName?: string;
+  registration?: boolean;
 }
 
-export function MarketingShell({ children, nav = 'both', contentClassName = '' }: MarketingShellProps) {
+export function MarketingShell({ children, nav = 'both', contentClassName = '', registration = false }: MarketingShellProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <header className="border-b border-divider bg-surface">
+    <div className="qr-auth">
+      <header className="qr-auth-header">
         <div className="mx-auto flex max-w-content items-center justify-between px-lg py-md">
           <Link to="/" aria-label="Retour à l'accueil Juna QResto">
             <JunaLogo size={36} showWordmark />
@@ -34,14 +37,13 @@ export function MarketingShell({ children, nav = 'both', contentClassName = '' }
         </div>
       </header>
 
-      <main className={`flex flex-1 flex-col ${contentClassName}`}>{children}</main>
-
-      <footer className="border-t border-divider bg-surface py-lg">
-        <div className="mx-auto flex max-w-content flex-col items-center justify-between gap-sm px-lg text-body-small text-text-secondary sm:flex-row">
-          <JunaLogo size={24} showWordmark />
-          <p>&copy; {new Date().getFullYear()} Juna QResto. Tous droits réservés.</p>
+      <main className={`qr-auth-main ${contentClassName}`}>
+        <div className="qr-auth-layout">
+          <AuthIntro registration={registration} />
+          {children}
         </div>
-      </footer>
+      </main>
+      <ProductFooter />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ProductFooter } from './ProductFooter';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Badge, Button, JunaLogo } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -34,7 +35,7 @@ export function StaffShell({
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex min-h-screen flex-col bg-background">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-lg focus:py-sm focus:text-label-large focus:text-text-on-primary focus:shadow-lg"
@@ -88,7 +89,7 @@ export function StaffShell({
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-content flex-col gap-xl px-lg py-xl sm:px-xl lg:flex-row">
+      <div className="mx-auto flex w-full max-w-content flex-1 flex-col gap-xl px-lg py-xl sm:px-xl lg:flex-row">
         {sidebar && (
           <aside
             className={
@@ -105,6 +106,7 @@ export function StaffShell({
           {children}
         </main>
       </div>
+      <ProductFooter />
     </div>
   );
 }

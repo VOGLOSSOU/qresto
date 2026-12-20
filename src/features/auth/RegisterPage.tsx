@@ -64,14 +64,14 @@ export function RegisterPage() {
   };
 
   return (
-    <MarketingShell nav="login-only" contentClassName="items-center justify-center px-lg py-xxxl">
-      <div className="w-full max-w-[460px] rounded-lg border border-border bg-surface p-xl shadow-sm sm:p-xxl">
-        <div className="mb-xl flex flex-col items-center text-center">
+    <MarketingShell nav="login-only" registration>
+      <div className="qr-auth-card">
+        <div className="qr-auth-card-heading">
           <h1 className="text-headline-large text-text-primary">
             Créez votre compte restaurant
           </h1>
           <p className="mt-xs text-body-medium text-text-secondary">
-            Quelques informations suffisent pour commencer à encaisser dès aujourd&apos;hui.
+            Créez votre espace, puis ajoutez votre carte et vos tables pour préparer votre premier service.
           </p>
         </div>
 

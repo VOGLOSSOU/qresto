@@ -25,12 +25,12 @@ export function DishCard({
   return (
     <article
       className={[
-        'flex items-stretch gap-md rounded-lg border border-divider bg-surface p-md shadow-sm transition-shadow duration-200',
+        'qr-client-dish flex items-stretch gap-md rounded-lg border border-divider bg-surface p-md shadow-sm transition-shadow duration-200',
         'md:flex-col md:gap-0 md:overflow-hidden md:p-0',
         isUnavailable ? 'opacity-65' : 'hover:shadow-md',
       ].join(' ')}
     >
-      <div className="relative aspect-[4/3] w-28 shrink-0 self-center overflow-hidden rounded-md bg-surface-grey md:w-full md:self-auto md:rounded-none">
+      <div className="qr-dish-image relative aspect-[4/3] w-28 shrink-0 self-center overflow-hidden rounded-md bg-surface-grey md:w-full md:self-auto md:rounded-none">
         <img
           src={dish.imageUrl}
           alt={dish.name}

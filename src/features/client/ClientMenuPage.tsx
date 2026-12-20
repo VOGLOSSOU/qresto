@@ -1,3 +1,4 @@
+import { ProductFooter } from '@/components/layout/ProductFooter';
 import { orderSubmissionId, clearOrderSubmission } from './submissionStorage';
 import { readSession, rememberSession, forgetPayment, forgetObservedSession } from './paymentStorage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -510,24 +511,23 @@ export function ClientMenuPage() {
   let renderedCardIndex = 0;
 
   return (
-    <div className="min-h-dvh bg-background pb-28 print:h-auto print:min-h-0 print:bg-white print:pb-0">
+    <div className={`qr-client min-h-dvh bg-background ${showMenuContent && activeView === 'menu' && cartItemCount > 0 ? 'pb-28' : ''} print:h-auto print:min-h-0 print:bg-white print:pb-0`}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-lg focus:py-sm focus:text-label-large focus:text-text-on-primary focus:shadow-lg"
       >
         Aller au contenu principal
       </a>
-      <header className="no-print sticky top-0 z-30 border-b border-divider bg-surface/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-content flex-nowrap items-center justify-between gap-2 px-3 py-sm sm:px-lg">
+      <header className="qr-client-header no-print sticky top-0 z-30">
+        <div className="qr-client-header-inner">
           <JunaLogo
             size={32}
             showWordmark
-            subtitle={restaurant?.name ?? (slug || 'Restaurant')}
-            className="min-w-0 flex-1"
+            className="qr-client-brand"
             titleClassName="text-sm sm:text-base"
           />
           {parsedTableNumber !== null && (
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="qr-client-header-actions">
               {showMenuContent && activeView === 'menu' && persistedReceipt && (
                 <Button
                   type="button"
@@ -550,14 +550,14 @@ export function ClientMenuPage() {
                   <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                     <span>Ma note</span>
                     {activeOrderCount > 0 && (
-                      <Badge variant="success">
+                      <span className="qr-client-order-count"><Badge variant="success">
                         {activeOrderCount} {activeOrderCount > 1 ? 'tournées' : 'tournée'}
-                      </Badge>
+                      </Badge></span>
                     )}
                   </span>
                 </Button>
               )}
-              <span className="inline-flex h-10 items-center whitespace-nowrap rounded-full bg-primary-surface px-2.5 text-xs font-semibold text-primary sm:h-9 sm:px-3.5 sm:text-sm">
+              <span className="qr-client-table">
                 Table {parsedTableNumber}
               </span>
             </div>
@@ -565,7 +565,7 @@ export function ClientMenuPage() {
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-content px-lg py-xl focus:outline-none print:max-w-none print:p-0">
+      <main id="main-content" tabIndex={-1} className="qr-client-main print:max-w-none print:p-0">
         {isLoading ? (
           <MenuSkeletonGrid />
         ) : errorKind === 'restaurant_not_found' ? (
@@ -627,6 +627,17 @@ export function ClientMenuPage() {
           />
         ) : (
           <div className="space-y-xl">
+            <section className="qr-client-welcome" aria-labelledby="restaurant-welcome">
+              <div><span className="qr-page-eyebrow">BIENVENUE À VOTRE TABLE</span>
+                <h1 id="restaurant-welcome">{restaurant?.name ?? 'À la carte'}</h1>
+                <p>Prenez le temps de choisir. Vos envies partent en cuisine, votre note reste à portée de main.</p>
+              </div>
+              <ol aria-label="Comment commander">
+                <li><span>01</span><b>Choisissez</b>Composez votre panier.</li>
+                <li><span>02</span><b>Envoyez</b>Validez votre tournée.</li>
+                <li><span>03</span><b>Réglez</b>Retrouvez votre addition dans « Ma note ».</li>
+              </ol>
+            </section>
             {isTablePaid && (
               <div
                 role="status"
@@ -637,7 +648,7 @@ export function ClientMenuPage() {
               </div>
             )}
 
-            <nav aria-label="Catégories du menu" className="-mx-lg overflow-x-auto px-lg pb-xs">
+            <nav aria-label="Catégories du menu" className="qr-client-categories overflow-x-auto">
               <div className="flex items-center gap-sm">
                 {categoryPills.map((pill) => {
                   const isActive = selectedCategoryId === pill.id;
@@ -675,9 +686,10 @@ export function ClientMenuPage() {
                     aria-labelledby={`cat-${category.id}`}
                     className="space-y-md"
                   >
-                    <h2 id={`cat-${category.id}`} className="text-headline-medium text-text-primary">
-                      {category.name}
-                    </h2>
+                    <div className="qr-client-section-heading">
+                      <h2 id={`cat-${category.id}`} className="text-headline-medium text-text-primary">{category.name}</h2>
+                      <span>{sectionDishes.length} choix</span>
+                    </div>
                     <div className="grid grid-cols-1 gap-md md:grid-cols-2 md:gap-lg lg:grid-cols-3">
                       {sectionDishes.map((dish) => {
                         const isPriority = renderedCardIndex < 2;
@@ -701,12 +713,13 @@ export function ClientMenuPage() {
           </div>
         )}
       </main>
+      <ProductFooter />
 
       {showMenuContent && activeView === 'menu' && cartItemCount > 0 && (
         <div
           role="region"
           aria-label="Panier en cours"
-          className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-divider bg-surface/95 px-lg py-md shadow-lg backdrop-blur-sm"
+          className="qr-client-cart no-print fixed inset-x-0 bottom-0 z-40 border-t border-divider bg-surface/95 px-lg py-md shadow-lg backdrop-blur-sm"
         >
           <div className="mx-auto flex max-w-content items-center justify-between gap-md">
             <div className="min-w-0">
